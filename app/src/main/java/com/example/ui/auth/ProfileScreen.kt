@@ -321,7 +321,7 @@ fun ProfileScreen(
             }
         }
 
-        // Theme selection (all 6 server themes)
+        // Theme selection is local to this Android app and does not affect the website.
         Card(border = cardBorder(),
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -337,12 +337,17 @@ fun ProfileScreen(
                     Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Text(stringResource(R.string.appearance_title), style = MaterialTheme.typography.titleMedium)
                 }
+                Text(
+                    text = "Changes only this app on this device; the website theme stays separate.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
 
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    val activeTheme = user.theme ?: settings.localThemeOverride ?: "light"
+                    val activeTheme = settings.localThemeOverride ?: "light"
                     AppThemeMode.entries.forEach { mode ->
                         val selected = mode.wireId == activeTheme
                         Row(

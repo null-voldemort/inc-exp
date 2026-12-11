@@ -32,6 +32,11 @@ sealed interface AuthSessionState {
         val retryAfterSeconds: Int,
         val hadSession: Boolean,
     ) : AuthSessionState
+    data class Reconnecting(
+        val serverUrl: String,
+        val reason: String,
+        val hadSession: Boolean,
+    ) : AuthSessionState
     data class BiometricLocked(
         val serverUrl: String,
         val user: AppUser,
@@ -127,8 +132,13 @@ class AuthRepository(
                 _sessionState.value = state
                 return state
             }
-            // If offline / unreachable and we previously had a cookie, inspect /auth/me or show login with offline message
-            val state = AuthSessionState.Unauthenticated(url, apiErr.message)
+            // A failed status request is not proof that the user was signed out.
+            // Preserve the expected session and let the app retry automatically.
+            val state = AuthSessionState.Reconnecting(
+                serverUrl = url,
+                reason = apiErr.message,
+                hadSession = expectSession,
+            )
             _sessionState.value = state
             return state
         }
@@ -154,6 +164,14 @@ class AuthRepository(
                 }
                 if (err.isUnauthorized) {
                     cookieJar.clearAll()
+                } else {
+                    val state = AuthSessionState.Reconnecting(
+                        serverUrl = url,
+                        reason = err.message,
+                        hadSession = true,
+                    )
+                    _sessionState.value = state
+                    return state
                 }
             }
         }
@@ -169,7 +187,11 @@ class AuthRepository(
             next
         } catch (t: Throwable) {
             val err = ApiErrorParser.fromThrowable(t)
-            val next = AuthSessionState.Unauthenticated(url, err.message)
+            val next = AuthSessionState.Reconnecting(
+                serverUrl = url,
+                reason = err.message,
+                hadSession = expectSession,
+            )
             _sessionState.value = next
             next
         }

@@ -52,6 +52,7 @@ class AuthViewModel(
 
     private var lockoutJob: Job? = null
     private var maintenanceJob: Job? = null
+    private var reconnectJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -60,10 +61,19 @@ class AuthViewModel(
         viewModelScope.launch {
             sessionState.collect { state ->
                 if (state is AuthSessionState.Maintenance) {
+                    reconnectJob?.cancel()
+                    reconnectJob = null
                     startMaintenanceAutoRetry(state.retryAfterSeconds.coerceAtLeast(15))
                 } else {
                     maintenanceJob?.cancel()
                     maintenanceJob = null
+                }
+
+                if (state is AuthSessionState.Reconnecting) {
+                    startConnectionAutoRetry()
+                } else {
+                    reconnectJob?.cancel()
+                    reconnectJob = null
                 }
             }
         }
@@ -94,8 +104,27 @@ class AuthViewModel(
     fun retryServerCheck() {
         viewModelScope.launch {
             _actionState.value = _actionState.value.copy(busy = true, error = null)
-            authRepository.checkServerAndSession(expectSession = true)
+            val expectSession = when (val state = sessionState.value) {
+                is AuthSessionState.Reconnecting -> state.hadSession
+                is AuthSessionState.Maintenance -> state.hadSession
+                else -> true
+            }
+            authRepository.checkServerAndSession(expectSession = expectSession)
             _actionState.value = _actionState.value.copy(busy = false)
+        }
+    }
+
+    /** Called when Android reports that a validated network connection has returned. */
+    fun onNetworkAvailable() {
+        when (val state = sessionState.value) {
+            is AuthSessionState.Reconnecting -> retryServerCheck()
+            is AuthSessionState.Authenticated,
+            is AuthSessionState.BiometricLocked -> refreshSession()
+            is AuthSessionState.Maintenance -> retryServerCheck()
+            is AuthSessionState.Unauthenticated -> {
+                if (state.reasonMessage != null) retryServerCheck()
+            }
+            else -> Unit
         }
     }
 
@@ -188,22 +217,23 @@ class AuthViewModel(
     }
 
     fun updateTheme(themeWireId: String) {
+        // The Android app theme is deliberately device-local. Do not send it to
+        // the website account preferences or read the website's theme back.
         viewModelScope.launch {
             _actionState.value = _actionState.value.copy(busy = true, error = null, successMessage = null)
-            authRepository.updateThemePreference(themeWireId).fold(
-                onSuccess = {
+            runCatching { preferences.setLocalThemeOverride(themeWireId) }
+                .onSuccess {
                     _actionState.value = _actionState.value.copy(
                         busy = false,
-                        successMessage = "Theme updated.",
+                        successMessage = "App theme updated on this device.",
                     )
-                },
-                onFailure = { t ->
+                }
+                .onFailure { t ->
                     _actionState.value = _actionState.value.copy(
                         busy = false,
-                        error = t.message ?: "Could not save theme.",
+                        error = t.message ?: "Could not save app theme.",
                     )
-                },
-            )
+                }
         }
     }
 
@@ -362,6 +392,19 @@ class AuthViewModel(
                 remaining--
             }
             _actionState.value = _actionState.value.copy(lockoutRemainingSeconds = 0)
+        }
+    }
+
+    private fun startConnectionAutoRetry() {
+        if (reconnectJob?.isActive == true) return
+        reconnectJob = viewModelScope.launch {
+            var waitMs = 2_000L
+            while (sessionState.value is AuthSessionState.Reconnecting) {
+                delay(waitMs)
+                val state = sessionState.value as? AuthSessionState.Reconnecting ?: break
+                authRepository.checkServerAndSession(expectSession = state.hadSession)
+                waitMs = (waitMs * 2).coerceAtMost(30_000L)
+            }
         }
     }
 

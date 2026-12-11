@@ -31,6 +31,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -202,6 +205,20 @@ fun MainAppShell(
     val wizardMasterData by wizardViewModel.masterData.collectAsStateWithLifecycle()
     val wizardLoadingMaster by wizardViewModel.loadingMasterData.collectAsStateWithLifecycle()
     val wizardSavedTx by wizardViewModel.savedTransaction.collectAsStateWithLifecycle()
+
+    var wasOnline by remember { mutableStateOf(isOnline) }
+    LaunchedEffect(isOnline) {
+        val justReconnected = isOnline && !wasOnline
+        wasOnline = isOnline
+        if (justReconnected) {
+            dashboardViewModel.refresh()
+            transactionsViewModel.refreshMetadata()
+            transactionsViewModel.loadFirstPage()
+            employeesViewModel.refresh()
+            financeViewModel.refresh()
+            wizardViewModel.refreshMasterData()
+        }
+    }
 
     LaunchedEffect(wizardSavedTx) {
         val created = wizardSavedTx ?: return@LaunchedEffect

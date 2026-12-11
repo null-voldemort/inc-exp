@@ -8,6 +8,7 @@ import com.example.data.repository.AuthRepository
 import com.example.data.repository.AuthSessionState
 import com.example.domain.model.PasswordRules
 import com.example.domain.model.UserRole
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okhttp3.Cookie
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -150,6 +151,82 @@ class NetworkAndAuthUnitTests {
         assertTrue(decoded.ok)
         assertEquals("jdoe", decoded.user.username)
         assertEquals("accountant", decoded.user.role)
+    }
+
+
+    @Test
+    fun `local app theme preference is stored independently`() = runTest {
+        val prefsFile = File(tempFolder.root, "theme_prefs.preferences_pb")
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { prefsFile }
+        val prefs = AppPreferences(dataStore)
+
+        prefs.setLocalThemeOverride("midnight-blue")
+
+        assertEquals("midnight-blue", prefs.settingsFlow.first().localThemeOverride)
+    }
+
+    @Test
+    fun `auth repository keeps session and recovers after temporary server outage`() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val prefsFile = File(tempFolder.root, "reconnect_prefs.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { prefsFile }
+            val prefs = AppPreferences(dataStore)
+            val jar = PersistentCookieJar(InMemoryCookieStore())
+            val baseUrl = server.url("/").toString()
+            val serverRoot = server.url("/")
+
+            jar.saveFromResponse(
+                serverRoot,
+                listOf(
+                    Cookie.Builder()
+                        .name("pace_it_session")
+                        .value("existing-session")
+                        .hostOnlyDomain(server.hostName)
+                        .path("/")
+                        .httpOnly()
+                        .build(),
+                ),
+            )
+
+            var devId = ""
+            var currentBase = ""
+            val client = NetworkFactory.createStandardClient(
+                cookieJar = jar,
+                deviceIdProvider = { devId },
+                baseUrlProvider = { currentBase },
+                onUnauthorized = {},
+                onMaintenance = { _, _ -> },
+            )
+            val api = NetworkFactory.createLedgerApi(client)
+            val repo = AuthRepository(api, prefs, jar, { devId = it }, { currentBase = it })
+
+            // The status endpoint is unavailable during bootstrap. The app must not
+            // mistake that for a signed-out user or discard the persistent cookie.
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(502)
+                    .setBody("""{"error":"Bad gateway"}"""),
+            )
+            val first = repo.configureServerUrl(baseUrl)
+            assertTrue(first.isSuccess)
+            assertTrue(first.getOrNull() is AuthSessionState.Reconnecting)
+            assertTrue(jar.hasSessionCookie(serverRoot))
+
+            // Once the server is reachable again, the same cookie authenticates.
+            server.enqueue(MockResponse().setBody("""{"maintenance":{"on":false}}"""))
+            server.enqueue(
+                MockResponse().setBody(
+                    """{"user":{"id":"u1","username":"restored","displayName":"Restored User","role":"admin"}}""",
+                ),
+            )
+            val recovered = repo.checkServerAndSession(expectSession = true)
+            assertTrue(recovered is AuthSessionState.Authenticated)
+            assertEquals("restored", (recovered as AuthSessionState.Authenticated).user.username)
+        } finally {
+            server.shutdown()
+        }
     }
 
     @Test

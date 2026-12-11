@@ -40,6 +40,7 @@ object NetworkFactory {
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(45, TimeUnit.SECONDS)
             .writeTimeout(60, TimeUnit.SECONDS)
+            .retryOnConnectionFailure(true)
             .addInterceptor(HeaderSanitizerInterceptor(deviceIdProvider))
             .addInterceptor(DynamicBaseUrlInterceptor(baseUrlProvider))
             .addInterceptor(ResponseMonitorInterceptor(onUnauthorized, onMaintenance))

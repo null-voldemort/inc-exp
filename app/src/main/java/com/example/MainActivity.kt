@@ -27,6 +27,7 @@ import com.example.ui.auth.AuthViewModel
 import com.example.ui.auth.BiometricLockScreen
 import com.example.ui.auth.LoginScreen
 import com.example.ui.auth.MaintenanceScreen
+import com.example.ui.auth.ReconnectingScreen
 import com.example.ui.auth.ServerUrlSetupScreen
 import com.example.ui.shell.MainAppShell
 import com.example.ui.shell.UpdatePromptDialog
@@ -75,6 +76,10 @@ class MainActivity : FragmentActivity() {
                 container.sseEventManager.setMaintenance(sessionState is AuthSessionState.Maintenance)
             }
 
+            LaunchedEffect(isOnline) {
+                if (isOnline) authViewModel.onNetworkAvailable()
+            }
+
             LaunchedEffect(Unit) {
                 container.updateManager.checkNow(silentIfUpToDate = true)
             }
@@ -93,11 +98,8 @@ class MainActivity : FragmentActivity() {
                 }
             }
 
-            val activeThemeId = when (val s = sessionState) {
-                is AuthSessionState.Authenticated -> s.user.theme ?: settings.localThemeOverride
-                is AuthSessionState.BiometricLocked -> s.user.theme ?: settings.localThemeOverride
-                else -> settings.localThemeOverride
-            }
+            // Native appearance is intentionally independent of the website/account theme.
+            val activeThemeId = settings.localThemeOverride ?: "light"
 
             IncomeExpenseTheme(themeWireId = activeThemeId) {
                 when (val s = sessionState) {
@@ -154,6 +156,16 @@ class MainActivity : FragmentActivity() {
                         MaintenanceScreen(
                             reason = s.reason,
                             countdownSeconds = actionState.maintenanceCountdownSeconds,
+                            busy = actionState.busy,
+                            onRetryNow = { authViewModel.retryServerCheck() },
+                            onChangeServer = { authViewModel.requestChangeServerUrl() },
+                        )
+                    }
+
+                    is AuthSessionState.Reconnecting -> {
+                        ReconnectingScreen(
+                            reason = s.reason,
+                            hadSession = s.hadSession,
                             busy = actionState.busy,
                             onRetryNow = { authViewModel.retryServerCheck() },
                             onChangeServer = { authViewModel.requestChangeServerUrl() },
