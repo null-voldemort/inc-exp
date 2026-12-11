@@ -107,7 +107,9 @@ class AuthViewModel(
             val expectSession = when (val state = sessionState.value) {
                 is AuthSessionState.Reconnecting -> state.hadSession
                 is AuthSessionState.Maintenance -> state.hadSession
-                else -> true
+                is AuthSessionState.Authenticated,
+                is AuthSessionState.BiometricLocked -> true
+                else -> false
             }
             authRepository.checkServerAndSession(expectSession = expectSession)
             _actionState.value = _actionState.value.copy(busy = false)

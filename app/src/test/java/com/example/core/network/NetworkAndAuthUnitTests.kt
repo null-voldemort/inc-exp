@@ -229,6 +229,105 @@ class NetworkAndAuthUnitTests {
         }
     }
 
+
+    @Test
+    fun `authentication required from setup status opens sign in instead of reconnect loop`() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val baseUrl = server.url("/").toString()
+            val prefsFile = File(tempFolder.root, "unauthenticated_prefs.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { prefsFile }
+            val prefs = AppPreferences(dataStore)
+            val jar = PersistentCookieJar(InMemoryCookieStore())
+
+            var devId = ""
+            var currentBase = ""
+            val client = NetworkFactory.createStandardClient(
+                cookieJar = jar,
+                deviceIdProvider = { devId },
+                baseUrlProvider = { currentBase },
+                onUnauthorized = {},
+                onMaintenance = { _, _ -> },
+            )
+            val api = NetworkFactory.createLedgerApi(client)
+            val repo = AuthRepository(api, prefs, jar, { devId = it }, { currentBase = it })
+
+            server.enqueue(MockResponse().setBody("""{"maintenance":{"on":false}}"""))
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(401)
+                    .setBody("""{"error":"Authentication required. Please sign in."}"""),
+            )
+
+            val result = repo.configureServerUrl(baseUrl)
+
+            assertTrue(result.isSuccess)
+            assertTrue(result.getOrNull() is AuthSessionState.Unauthenticated)
+            assertFalse(result.getOrNull() is AuthSessionState.Reconnecting)
+            assertEquals(
+                "Authentication required. Please sign in.",
+                (result.getOrNull() as AuthSessionState.Unauthenticated).reasonMessage,
+            )
+            assertFalse(jar.hasSessionCookie(server.url("/")))
+        } finally {
+            server.shutdown()
+        }
+    }
+
+    @Test
+    fun `expired saved session transitions directly to sign in`() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val baseUrl = server.url("/").toString()
+            val serverRoot = server.url("/")
+            val prefsFile = File(tempFolder.root, "expired_session_prefs.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { prefsFile }
+            val prefs = AppPreferences(dataStore)
+            val jar = PersistentCookieJar(InMemoryCookieStore())
+            jar.saveFromResponse(
+                serverRoot,
+                listOf(
+                    Cookie.Builder()
+                        .name("pace_it_session")
+                        .value("expired-session")
+                        .hostOnlyDomain(server.hostName)
+                        .path("/")
+                        .httpOnly()
+                        .build(),
+                ),
+            )
+
+            var devId = ""
+            var currentBase = ""
+            val client = NetworkFactory.createStandardClient(
+                cookieJar = jar,
+                deviceIdProvider = { devId },
+                baseUrlProvider = { currentBase },
+                onUnauthorized = {},
+                onMaintenance = { _, _ -> },
+            )
+            val api = NetworkFactory.createLedgerApi(client)
+            val repo = AuthRepository(api, prefs, jar, { devId = it }, { currentBase = it })
+
+            server.enqueue(MockResponse().setBody("""{"maintenance":{"on":false}}"""))
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(401)
+                    .setBody("""{"error":"Authentication required. Please sign in."}"""),
+            )
+
+            val result = repo.configureServerUrl(baseUrl)
+
+            assertTrue(result.getOrNull() is AuthSessionState.Unauthenticated)
+            assertFalse(jar.hasSessionCookie(serverRoot))
+            assertEquals(2, server.requestCount)
+        } finally {
+            server.shutdown()
+        }
+    }
+
     @Test
     fun `auth repository authenticates with MockWebServer and handles 401 expiry`() = runTest {
         val server = MockWebServer()

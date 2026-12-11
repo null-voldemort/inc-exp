@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import com.example.core.network.ApiErrorParser
+import com.example.core.network.ApiException
 import com.example.core.network.AppPreferences
 import com.example.core.network.PersistentCookieJar
 import com.example.data.model.AppUser
@@ -132,8 +133,21 @@ class AuthRepository(
                 _sessionState.value = state
                 return state
             }
-            // A failed status request is not proof that the user was signed out.
-            // Preserve the expected session and let the app retry automatically.
+            if (isAuthenticationFailure(apiErr)) {
+                // A 401 proves the server is reachable. Do not put the user into
+                // an endless reconnect loop for an authentication problem.
+                cookieJar.clearAll()
+                currentUser = null
+                biometricUnlockedThisProcess = false
+                val state = AuthSessionState.Unauthenticated(
+                    serverUrl = url,
+                    reasonMessage = "Authentication required. Please sign in.",
+                )
+                _sessionState.value = state
+                return state
+            }
+            // A network/server failure is not proof that the user was signed out.
+            // Preserve a still-valid cookie and retry when connectivity returns.
             val state = AuthSessionState.Reconnecting(
                 serverUrl = url,
                 reason = apiErr.message,
@@ -162,17 +176,27 @@ class AuthRepository(
                     _sessionState.value = state
                     return state
                 }
-                if (err.isUnauthorized) {
+                if (isAuthenticationFailure(err)) {
+                    // The server responded, but the saved cookie is no longer
+                    // accepted. Move to Login immediately instead of falling
+                    // through to setup-status (which may itself require auth).
                     cookieJar.clearAll()
-                } else {
-                    val state = AuthSessionState.Reconnecting(
+                    currentUser = null
+                    biometricUnlockedThisProcess = false
+                    val state = AuthSessionState.Unauthenticated(
                         serverUrl = url,
-                        reason = err.message,
-                        hadSession = true,
+                        reasonMessage = "Your session expired. Please sign in again.",
                     )
                     _sessionState.value = state
                     return state
                 }
+                val state = AuthSessionState.Reconnecting(
+                    serverUrl = url,
+                    reason = err.message,
+                    hadSession = true,
+                )
+                _sessionState.value = state
+                return state
             }
         }
 
@@ -187,13 +211,37 @@ class AuthRepository(
             next
         } catch (t: Throwable) {
             val err = ApiErrorParser.fromThrowable(t)
-            val next = AuthSessionState.Reconnecting(
-                serverUrl = url,
-                reason = err.message,
-                hadSession = expectSession,
-            )
-            _sessionState.value = next
-            next
+            if (isAuthenticationFailure(err)) {
+                // Some deployments protect setup-status once initial setup is
+                // complete. A 401 still means the backend is reachable; it means
+                // the app needs credentials, not another network retry.
+                cookieJar.clearAll()
+                currentUser = null
+                biometricUnlockedThisProcess = false
+                val next = AuthSessionState.Unauthenticated(
+                    serverUrl = url,
+                    reasonMessage = "Authentication required. Please sign in.",
+                )
+                _sessionState.value = next
+                next
+            } else if (err.isMaintenance) {
+                val next = AuthSessionState.Maintenance(
+                    serverUrl = url,
+                    reason = err.message,
+                    retryAfterSeconds = err.retryAfterSeconds ?: 60,
+                    hadSession = expectSession,
+                )
+                _sessionState.value = next
+                next
+            } else {
+                val next = AuthSessionState.Reconnecting(
+                    serverUrl = url,
+                    reason = err.message,
+                    hadSession = expectSession,
+                )
+                _sessionState.value = next
+                next
+            }
         }
     }
 
@@ -374,6 +422,18 @@ class AuthRepository(
         } else if (current is AuthSessionState.BiometricLocked) {
             _sessionState.value = current.copy(user = user)
         }
+    }
+
+    private fun isAuthenticationFailure(error: ApiException): Boolean {
+        if (error.isUnauthorized) return true
+        // Some API gateways use 403 for an unauthenticated request. Only treat
+        // it as a login requirement when the response explicitly says so; normal
+        // permission-denied responses must keep their existing meaning.
+        return error.isForbidden && (
+            error.message.contains("authentication required", ignoreCase = true) ||
+                error.message.contains("please sign in", ignoreCase = true) ||
+                error.message.contains("sign in required", ignoreCase = true)
+            )
     }
 
     private suspend fun AppPreferences.settingsFlowOnce() =

@@ -1,0 +1,14 @@
+Income & Expense - authentication recovery fix
+
+Replace the three source files in their matching paths:
+- app/src/main/java/com/example/data/repository/AuthRepository.kt
+- app/src/main/java/com/example/ui/auth/AuthViewModel.kt
+- app/src/test/java/com/example/core/network/NetworkAndAuthUnitTests.kt
+
+Fix:
+- HTTP 401 (and explicit authentication-required 403 responses) now transition to the Login screen instead of the Reconnecting screen.
+- Expired saved cookies are cleared and no longer trigger an endless retry of auth/setup-status.
+- Genuine network/server failures still use the automatic reconnect flow and retain a session cookie where appropriate.
+- Manual retry from an unauthenticated state no longer assumes a session exists.
+
+Run: ./gradlew :app:testDebugUnitTest
