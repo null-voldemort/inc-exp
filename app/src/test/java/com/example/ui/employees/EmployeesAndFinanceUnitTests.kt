@@ -106,7 +106,11 @@ class EmployeesAndFinanceUnitTests {
         assertEquals(2, vm.uiState.value.filteredEmployees.size)
 
         vm.openEmployeeProfile("e1")
-        waitUntil { !vm.profileState.value.loading }
+        waitUntil {
+            !vm.profileState.value.loading &&
+                vm.profileState.value.employee?.nidNumber != null &&
+                vm.profileState.value.documents.isNotEmpty()
+        }
         assertEquals("1990123456", vm.profileState.value.employee?.nidNumber)
         assertEquals(1, vm.profileState.value.documents.size)
 
@@ -119,7 +123,7 @@ class EmployeesAndFinanceUnitTests {
                 fileName = "cv.pdf",
             ),
         )
-        waitUntil { !vm.profileState.value.uploadingDoc }
+        waitUntil { !vm.profileState.value.uploadingDoc && vm.profileState.value.documents.size == 2 }
         assertEquals(2, vm.profileState.value.documents.size)
     }
 

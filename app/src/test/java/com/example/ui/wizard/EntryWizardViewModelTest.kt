@@ -143,6 +143,10 @@ class EntryWizardViewModelTest {
 
         assertNotNull(vm.savedTransaction.value)
         assertEquals("INC-001", vm.savedTransaction.value?.voucherNo)
+        // The wizard reset is applied right after savedTransaction is emitted; wait for it.
+        withTimeout(5_000) {
+            vm.state.first { it.kind == "" && it.amount == "" && !it.busy }
+        }
         assertEquals("", vm.state.value.kind)
         assertEquals("", vm.state.value.amount)
     }
