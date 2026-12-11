@@ -180,7 +180,7 @@ jobs:
             -PAPP_VERSION_NAME=${{ steps.version.outputs.version_name }} \
             -PGITHUB_REPO=${{ github.repository }} \
             -PSERVER_BASE_URL="$SERVER_BASE_URL" \
-            --no-daemon --stacktrace
+            --no-daemon --no-configuration-cache --stacktrace
 
       - name: Verify Signed APK, AAB, and Compute SHA-256
         id: verify
