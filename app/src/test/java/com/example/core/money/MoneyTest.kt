@@ -35,6 +35,11 @@ class MoneyTest {
         assertEquals("৳1,250.50", Money.formatBDT(125050L))
         assertEquals("+৳1,250.50", Money.formatBDT(125050L, showSign = true))
         assertEquals("-৳1,250.50", Money.formatBDT(-125050L, showSign = true))
-        assertEquals("৳1.50Cr", Money.formatBDT(15_000_000L, compact = true))
+        assertEquals("৳1.50L", Money.formatBDT(15_000_000L, compact = true))
+        assertEquals("৳3.20L", Money.formatBDT(32_000_000L, compact = true))
+        assertEquals("৳99.99L", Money.formatBDT(999_999_999L, compact = true))
+        assertEquals("৳1.00Cr", Money.formatBDT(1_000_000_000L, compact = true))
+        assertEquals("৳1.50Cr", Money.formatBDT(1_500_000_000L, compact = true))
+        assertEquals("-৳3.20L", Money.formatBDT(-32_000_000L, compact = true))
     }
 }

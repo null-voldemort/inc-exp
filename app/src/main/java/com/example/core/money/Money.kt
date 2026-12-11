@@ -66,11 +66,19 @@ object Money {
             showSign && paisa > 0L -> "+"
             else -> ""
         }
-        if (compact && abs >= 10_000_000L) {
-            val croreHundredths = abs / 100_000L
+        if (compact && abs >= 1_000_000_000L) {
+            // 1 crore BDT = 10,000,000 BDT = 1,000,000,000 paisa.
+            val croreHundredths = abs / 10_000_000L
             val wholeCr = croreHundredths / 100L
             val fracCr = (croreHundredths % 100L).toString().padStart(2, '0')
             return "${sign}৳$wholeCr.${fracCr}Cr"
+        }
+        if (compact && abs >= 10_000_000L) {
+            // 1 lakh BDT = 100,000 BDT = 10,000,000 paisa.
+            val lakhHundredths = abs / 100_000L
+            val wholeLakh = lakhHundredths / 100L
+            val fracLakh = (lakhHundredths % 100L).toString().padStart(2, '0')
+            return "${sign}৳$wholeLakh.${fracLakh}L"
         }
         val whole = abs / 100L
         val cents = (abs % 100L).toString().padStart(2, '0')

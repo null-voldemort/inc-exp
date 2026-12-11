@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,7 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.LocalFocusManager
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -39,6 +45,7 @@ class MainActivity : FragmentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        applyImmersiveFullscreen()
 
         val container = (application as IncomeExpenseApp).container
 
@@ -102,7 +109,24 @@ class MainActivity : FragmentActivity() {
             val activeThemeId = settings.localThemeOverride ?: "light"
 
             IncomeExpenseTheme(themeWireId = activeThemeId) {
-                when (val s = sessionState) {
+                val focusManager = LocalFocusManager.current
+                val keyboardController = LocalSoftwareKeyboardController.current
+
+                // A parent tap detector only handles taps not claimed by child controls.
+                // This dismisses the IME on blank-space taps while preserving TextField/Button taps.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(focusManager, keyboardController) {
+                            detectTapGestures(
+                                onTap = {
+                                    focusManager.clearFocus(force = true)
+                                    keyboardController?.hide()
+                                },
+                            )
+                        },
+                ) {
+                    when (val s = sessionState) {
                     AuthSessionState.Initializing,
                     is AuthSessionState.Validating,
                     -> {
@@ -197,13 +221,27 @@ class MainActivity : FragmentActivity() {
                     }
                 }
 
-                UpdatePromptDialog(
-                    state = updateState,
-                    manualCheckVisible = manualUpdateFeedback,
-                    updateManager = container.updateManager,
-                    onDismissManualFeedback = { manualUpdateFeedback = false },
-                )
+                    UpdatePromptDialog(
+                        state = updateState,
+                        manualCheckVisible = manualUpdateFeedback,
+                        updateManager = container.updateManager,
+                        onDismissManualFeedback = { manualUpdateFeedback = false },
+                    )
+                }
             }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyImmersiveFullscreen()
+    }
+
+    private fun applyImmersiveFullscreen() {
+        WindowInsetsControllerCompat(window, window.decorView).let { controller ->
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.systemBars())
         }
     }
 }
