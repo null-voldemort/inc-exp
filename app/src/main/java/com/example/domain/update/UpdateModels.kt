@@ -1,12 +1,16 @@
 package com.example.domain.update
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.JsonNames
 import java.io.File
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class UpdateManifest(
     val versionCode: Int,
     val versionName: String,
+    @JsonNames("apkDownloadUrl")
     val apkUrl: String,
     val sha256: String,
     val releaseNotes: String = "",

@@ -214,7 +214,7 @@ jobs:
               "versionCode": int(os.environ["VERSION_CODE"]),
               "versionName": os.environ["VERSION_NAME"],
               "releaseNotes": os.environ.get("REL_NOTES", "Release update."),
-              "apkDownloadUrl": os.environ["APK_URL"],
+              "apkUrl": os.environ["APK_URL"],
               "sha256": os.environ["APK_SHA256"],
               "minimumSupportedVersionCode": int(os.environ.get("MIN_CODE", "10000") or "10000"),
               "mandatoryUpdate": os.environ.get("MANDATORY", "false").lower() == "true",

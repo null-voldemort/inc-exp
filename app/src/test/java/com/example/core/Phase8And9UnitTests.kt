@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -152,6 +153,15 @@ class Phase8And9UnitTests {
         assertTrue(offline.fromCache)
         assertEquals(250000L, offline.summary.periodIncomePaisa)
         assertEquals(1, offline.fundSources.size)
+    }
+
+    @Test
+    fun updateManifest_acceptsLegacyApkDownloadUrlField() {
+        val manifest = Json.decodeFromString<UpdateManifest>(
+            """{"versionCode":10005,"versionName":"1.0.5","apkDownloadUrl":"https://example.com/app.apk","sha256":"${"a".repeat(64)}"}""",
+        )
+
+        assertEquals("https://example.com/app.apk", manifest.apkUrl)
     }
 
     @Test

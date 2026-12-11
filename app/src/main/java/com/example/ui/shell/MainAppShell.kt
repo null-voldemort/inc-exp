@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
@@ -125,14 +127,14 @@ private val TOP_TABS = listOf(
     ),
     TopTabItem(
         route = TransactionsRoute,
-        label = "Transactions",
+        label = "Entries",
         icon = Icons.Rounded.ReceiptLong,
         testTag = "nav_tab_transactions",
         matches = { it?.hasRoute<TransactionsRoute>() == true },
     ),
     TopTabItem(
         route = EmployeesRoute,
-        label = "Employees",
+        label = "Staff",
         icon = Icons.Rounded.Badge,
         testTag = "nav_tab_employees",
         matches = { it?.hasRoute<EmployeesRoute>() == true },
@@ -319,7 +321,18 @@ fun MainAppShell(
                                     selected = selected,
                                     onClick = { navigateToTopTab(navController, tab.route) },
                                     icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                    label = { Text(tab.label, maxLines = 1) },
+                                    label = {
+                                        Text(
+                                            tab.label,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Clip,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 10.sp,
+                                                letterSpacing = (-0.2).sp,
+                                            ),
+                                        )
+                                    },
                                     modifier = Modifier.testTag(tab.testTag),
                                 )
                             }

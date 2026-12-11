@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -105,12 +106,18 @@ fun FinanceScreen(
 
     Scaffold(
         floatingActionButton = {
-            if (state.selectedTab == FinanceTab.RENT && isAdmin && isOnline) {
+            if (canEdit && isOnline) {
+                val addingRentItem = state.selectedTab == FinanceTab.RENT && isAdmin
                 FloatingActionButton(
-                    onClick = { showAddRentItem = true },
-                    modifier = Modifier.testTag("add_rent_item_fab"),
+                    onClick = {
+                        if (addingRentItem) showAddRentItem = true else onOpenEntryWizard()
+                    },
+                    modifier = Modifier.testTag("finance_add_fab"),
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Add rent item")
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = if (addingRentItem) "Add rent item" else "New entry",
+                    )
                 }
             }
         },
@@ -120,6 +127,29 @@ fun FinanceScreen(
                 .fillMaxSize()
                 .padding(innerPadding),
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        "Finance",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        "Payroll, staff loans and rent",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                IconButton(onClick = onRefresh, modifier = Modifier.testTag("finance_refresh_button")) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh finance")
+                }
+            }
+
             PrimaryTabRow(selectedTabIndex = state.selectedTab.ordinal) {
                 FinanceTab.entries.forEach { tab ->
                     Tab(
@@ -141,12 +171,6 @@ fun FinanceScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    if (canEdit && isOnline) {
-                        item {
-                            EntryWizardGuideBanner(onOpenEntryWizard = onOpenEntryWizard)
-                        }
-                    }
-
                     state.error?.let { err ->
                         item {
                             Surface(
@@ -242,6 +266,14 @@ fun FinanceScreen(
                             }
 
                             FinanceTab.LOANS -> {
+                                item {
+                                    val activeLoans = state.loans.filter { it.status == "active" }
+                                    LoanOverviewCard(
+                                        activeCount = activeLoans.size,
+                                        settledCount = state.loans.count { it.status == "settled" },
+                                        outstandingPaisa = activeLoans.sumOf { it.remainingPaisa },
+                                    )
+                                }
                                 item {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         OutlinedTextField(
@@ -436,28 +468,34 @@ fun FinanceScreen(
 }
 
 @Composable
-private fun EntryWizardGuideBanner(onOpenEntryWizard: () -> Unit) {
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = MaterialTheme.shapes.medium,
+private fun LoanOverviewCard(
+    activeCount: Int,
+    settledCount: Int,
+    outstandingPaisa: Long,
+) {
+    Card(
+        border = cardBorder(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "Record new salary, advance, loan, or rent entries through New Entry.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.weight(1f),
+                "Outstanding loan balance",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OutlinedButton(
-                onClick = onOpenEntryWizard,
-                modifier = Modifier.testTag("finance_new_entry_button"),
-            ) {
-                Text("New Entry")
+            Text(
+                Money.formatBDT(outstandingPaisa),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("$activeCount active", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$settledCount settled", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -479,18 +517,30 @@ private fun MonthStepperCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 10.dp),
+                .padding(horizontal = 8.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             IconButton(onClick = onPrev, modifier = Modifier.testTag("${testTagPrefix}_prev_month")) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Previous month")
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(DhakaTime.formatMonthLabel(monthKey), style = MaterialTheme.typography.titleMedium)
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 Text(
-                    "$countLabel · ${Money.formatBDT(totalPaisa)}",
-                    style = MaterialTheme.typography.bodySmall,
+                    DhakaTime.formatMonthLabel(monthKey),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    Money.formatBDT(totalPaisa),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    countLabel,
+                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -601,12 +651,18 @@ private fun AdvanceCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Principal: ${Money.formatBDT(advance.principalPaisa)}", style = MaterialTheme.typography.bodySmall)
-                Text(
-                    "Remaining: ${Money.formatBDT(advance.remainingPaisa)}",
-                    style = MonoAmountStyle.copy(fontWeight = FontWeight.SemiBold),
-                )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Principal", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(Money.formatBDT(advance.principalPaisa), style = MonoAmountStyle.copy(fontWeight = FontWeight.Medium))
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Remaining", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        Money.formatBDT(advance.remainingPaisa),
+                        style = MonoAmountStyle.copy(fontWeight = FontWeight.SemiBold),
+                    )
+                }
             }
             if (advance.repayments.isNotEmpty()) {
                 Text(
@@ -672,13 +728,19 @@ private fun LoanCard(
                 }
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Principal: ${Money.formatBDT(loan.principalPaisa)}", style = MaterialTheme.typography.bodySmall)
-                Text(
-                    "Remaining: ${Money.formatBDT(loan.remainingPaisa)}",
-                    style = MonoAmountStyle.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (loan.remainingPaisa > 0L) financeColors.warning else financeColors.income,
-                )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Principal", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(Money.formatBDT(loan.principalPaisa), style = MonoAmountStyle.copy(fontWeight = FontWeight.Medium))
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Remaining", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        Money.formatBDT(loan.remainingPaisa),
+                        style = MonoAmountStyle.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (loan.remainingPaisa > 0L) financeColors.warning else financeColors.income,
+                    )
+                }
             }
 
             if (expanded) {
