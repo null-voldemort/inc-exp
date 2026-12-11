@@ -1,5 +1,6 @@
 package com.example.ui.admin
 
+import com.example.ui.theme.cardBorder
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,7 +108,7 @@ fun AdminUsersSection(
         } else {
             items(state.users, key = { it.id }) { user ->
                 val isSelf = user.id == currentUserId
-                Card(
+                Card(border = cardBorder(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth().testTag("admin_user_${user.id}"),
                 ) {
@@ -492,7 +493,7 @@ fun AdminMasterDataSection(
             when (selectedTab) {
                 MasterTab.DEPARTMENTS -> {
                     items(state.departments, key = { it.id }) { dept ->
-                        Card(
+                        Card(border = cardBorder(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -519,7 +520,7 @@ fun AdminMasterDataSection(
 
                 MasterTab.FUND_SOURCES -> {
                     items(state.fundSources, key = { it.id }) { fs ->
-                        Card(
+                        Card(border = cardBorder(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -546,7 +547,7 @@ fun AdminMasterDataSection(
                 else -> {
                     val heads = state.heads.filter { it.kind == selectedTab.wireKind }
                     items(heads, key = { it.id }) { h ->
-                        Card(
+                        Card(border = cardBorder(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             modifier = Modifier.fillMaxWidth(),
                         ) {

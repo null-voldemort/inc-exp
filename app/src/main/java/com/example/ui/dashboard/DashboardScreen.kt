@@ -1,5 +1,6 @@
 package com.example.ui.dashboard
 
+import com.example.ui.theme.cardBorder
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -138,7 +139,7 @@ fun DashboardScreen(
 
             // Period navigator + lock badge
             item(key = "period_header") {
-                Card(
+                Card(border = cardBorder(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -243,7 +244,7 @@ fun DashboardScreen(
                 // Hero Balance & Income/Expense KPIs
                 item(key = "kpis") {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Card(
+                        Card(border = cardBorder(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -357,7 +358,7 @@ fun DashboardScreen(
 
                 if (summary.periodTransactions.isEmpty()) {
                     item(key = "no_recent") {
-                        Card(
+                        Card(border = cardBorder(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -407,7 +408,7 @@ private fun KpiCard(
     icon: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = modifier,
     ) {
@@ -446,7 +447,7 @@ private fun KpiCard(
 @Composable
 private fun FundSourcesCard(sources: List<FundSource>) {
     val total = sources.sumOf { it.balancePaisa }
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -529,7 +530,7 @@ private fun HeadBreakdownCard(
     val sorted = remember(rows) { rows.sortedByDescending { it.totalPaisa } }
     val denom = totalPaisa.coerceAtLeast(1L).toFloat()
 
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -615,7 +616,7 @@ private fun DashboardTxRow(
 ) {
     val financeColors = LocalFinanceColors.current
     val isIncome = tx.kind == "income"
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()

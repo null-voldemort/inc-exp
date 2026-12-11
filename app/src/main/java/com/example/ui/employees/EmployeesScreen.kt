@@ -1,5 +1,6 @@
 package com.example.ui.employees
 
+import com.example.ui.theme.cardBorder
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -209,7 +210,7 @@ fun EmployeesScreen(
                     val items = state.filteredEmployees
                     if (items.isEmpty()) {
                         item {
-                            Card(
+                            Card(border = cardBorder(),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -260,7 +261,7 @@ private fun EmployeeRowCard(
     onClick: () -> Unit,
 ) {
     val financeColors = LocalFinanceColors.current
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()

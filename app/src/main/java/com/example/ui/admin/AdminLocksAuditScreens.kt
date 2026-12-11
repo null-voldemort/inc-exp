@@ -1,5 +1,6 @@
 package com.example.ui.admin
 
+import com.example.ui.theme.cardBorder
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -140,7 +141,7 @@ fun AdminLocksAuditSection(
 
         // Lock a Month Form
         item {
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -182,13 +183,13 @@ fun AdminLocksAuditSection(
         item { Text("Locked Periods (${state.locks.size})", style = MaterialTheme.typography.titleMedium) }
         if (state.locks.isEmpty()) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+                Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                     Text("No periods are locked.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp))
                 }
             }
         } else {
             items(state.locks, key = { it.periodKey }) { lock ->
-                Card(
+                Card(border = cardBorder(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth().testTag("period_lock_${lock.periodKey}"),
                 ) {
@@ -232,7 +233,7 @@ fun AdminLocksAuditSection(
         // Audit Trail Blocks
         item { Text("Recent Audit Chain Blocks (${state.audit.size})", style = MaterialTheme.typography.titleMedium) }
         items(state.audit.take(60), key = { "${it.seq}_${it.entryHash}" }) { block ->
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -345,7 +346,7 @@ fun AdminActivitySecuritySection(
             }
             if (tab == 0) {
                 items(state.activity, key = { it.id }) { ev ->
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+                    Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text("${ev.by} · ${ev.action}", style = MaterialTheme.typography.titleSmall)
@@ -364,7 +365,7 @@ fun AdminActivitySecuritySection(
                 }
             } else {
                 items(state.securityEvents, key = { it.id }) { sec ->
-                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+                    Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                 Text(sec.type, style = MaterialTheme.typography.titleSmall)
@@ -408,13 +409,13 @@ fun AdminBinSection(
             item { Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
         } else if (state.binItems.isEmpty()) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+                Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                     Text("Voided bin is empty.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(20.dp))
                 }
             }
         } else {
             items(state.binItems, key = { it.id }) { tx ->
-                Card(
+                Card(border = cardBorder(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth().clickable { onOpenTransactionId(tx.id) },
                 ) {

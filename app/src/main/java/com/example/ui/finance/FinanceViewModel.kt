@@ -20,8 +20,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 enum class FinanceTab(val label: String) {
-    SALARY_ADVANCES("Salary & Advances"),
-    LOANS("Loans"),
+    SALARY_ADVANCES("Payroll"),
+    LOANS("Staff Loans"),
     RENT("Rent"),
 }
 

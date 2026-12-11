@@ -1,5 +1,6 @@
 package com.example.ui.transactions
 
+import com.example.ui.theme.cardBorder
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -374,7 +375,7 @@ private fun TransactionCardRow(
 ) {
     val financeColors = LocalFinanceColors.current
     val isIncome = tx.kind == "income"
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()

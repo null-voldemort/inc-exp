@@ -44,6 +44,8 @@ class DynamicBaseUrlInterceptor(
         val targetUrl: HttpUrl = rawTarget.toHttpUrlOrNull()
             ?: throw IllegalStateException("Configured server URL is invalid.")
         val currentUrl = original.url
+        // Absolute URLs (such as externally hosted photos) keep their own host.
+        if (currentUrl.host != "placeholder.invalid") return chain.proceed(original)
         val baseSegments = targetUrl.pathSegments.filter { it.isNotEmpty() }
         val rawRelSegments = currentUrl.pathSegments.filter { it.isNotEmpty() }
         val endpointSegments = if (

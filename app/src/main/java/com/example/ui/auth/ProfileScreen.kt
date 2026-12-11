@@ -1,5 +1,6 @@
 package com.example.ui.auth
 
+import com.example.ui.theme.cardBorder
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -131,7 +132,7 @@ fun ProfileScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         if (actionState.error != null) {
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -144,7 +145,7 @@ fun ProfileScreen(
             }
         }
         if (actionState.successMessage != null) {
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -158,7 +159,7 @@ fun ProfileScreen(
         }
 
         if (role.isAdmin && onOpenAdmin != null) {
-            Card(
+            Card(border = cardBorder(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onOpenAdmin)
@@ -199,7 +200,7 @@ fun ProfileScreen(
         }
 
         // Profile header & details card
-        Card(
+        Card(border = cardBorder(),
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
@@ -321,7 +322,7 @@ fun ProfileScreen(
         }
 
         // Theme selection (all 6 server themes)
-        Card(
+        Card(border = cardBorder(),
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
@@ -384,7 +385,7 @@ fun ProfileScreen(
         }
 
         // Security, Server & App Updates
-        Card(
+        Card(border = cardBorder(),
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {
@@ -489,7 +490,7 @@ fun ProfileScreen(
         }
 
         // Session actions
-        Card(
+        Card(border = cardBorder(),
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         ) {

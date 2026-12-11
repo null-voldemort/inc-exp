@@ -77,6 +77,7 @@ object NetworkFactory {
     fun createCoilImageLoader(context: Context, okHttpClient: OkHttpClient): ImageLoader {
         return ImageLoader.Builder(context.applicationContext)
             .okHttpClient(okHttpClient)
+            .components { add(DataUriFetcher.Factory()) }
             .crossfade(true)
             .build()
     }

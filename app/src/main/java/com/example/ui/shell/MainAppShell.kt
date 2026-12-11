@@ -1,5 +1,7 @@
 package com.example.ui.shell
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -151,6 +153,7 @@ private val TOP_TABS = listOf(
     ),
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MainAppShell(
     container: AppContainer,
@@ -248,7 +251,8 @@ fun MainAppShell(
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
                 ) {
                     NavigationRail(modifier = Modifier.fillMaxHeight()) {
                         TOP_TABS.forEach { tab ->
@@ -326,7 +330,8 @@ fun MainAppShell(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding),
+                        .padding(innerPadding)
+                        .consumeWindowInsets(innerPadding),
                 ) {
                     OfflineBanner(isOnline = isOnline, lastSyncEpochMs = dashboardState.lastSyncedEpochMs)
                     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

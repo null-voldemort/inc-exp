@@ -23,6 +23,19 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-36.1
+            platforms;android-36
+            build-tools;36.0.0
+
+      - name: Accept SDK licenses and point Gradle at the SDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          sdkmanager --list_installed
 
       - name: Bootstrap Gradle Wrapper if missing
         id: bootstrap-wrapper

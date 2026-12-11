@@ -1,5 +1,6 @@
 package com.example.ui.wizard
 
+import com.example.ui.theme.cardBorder
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -541,7 +542,7 @@ private fun StrictOptionListStep(
     }
 
     if (options.isEmpty()) {
-        Card(
+        Card(border = cardBorder(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
             modifier = Modifier.fillMaxWidth(),
         ) {
@@ -823,7 +824,7 @@ private fun ReviewStepContent(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(
+        Card(border = cardBorder(),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             modifier = Modifier.fillMaxWidth(),
         ) {

@@ -1,5 +1,6 @@
 package com.example.ui.finance
 
+import com.example.ui.theme.cardBorder
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -471,7 +472,7 @@ private fun MonthStepperCard(
     countLabel: String,
     testTagPrefix: String,
 ) {
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -506,7 +507,7 @@ private fun SalaryPaymentCard(
     onOpenSlip: () -> Unit,
     onOpenTx: (() -> Unit)?,
 ) {
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()
@@ -571,7 +572,7 @@ private fun AdvanceCard(
     onOpenTx: (() -> Unit)?,
 ) {
     val financeColors = LocalFinanceColors.current
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()
@@ -631,7 +632,7 @@ private fun LoanCard(
     val financeColors = LocalFinanceColors.current
     var expanded by remember { mutableStateOf(false) }
 
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()
@@ -730,7 +731,7 @@ private fun RentItemCard(
     val remaining = (scheduled - paidThisMonthPaisa).coerceAtLeast(0L)
     val financeColors = LocalFinanceColors.current
 
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()
@@ -785,7 +786,7 @@ private fun RentPaymentCard(
     payment: RentPayment,
     onOpenTx: (() -> Unit)?,
 ) {
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier
             .fillMaxWidth()
@@ -1067,7 +1068,7 @@ private fun RentItemFormDialog(
 
 @Composable
 private fun EmptySectionCard(message: String) {
-    Card(
+    Card(border = cardBorder(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth(),
     ) {

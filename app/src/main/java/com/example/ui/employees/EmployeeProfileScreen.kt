@@ -1,5 +1,6 @@
 package com.example.ui.employees
 
+import com.example.ui.theme.cardBorder
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -217,7 +218,7 @@ fun EmployeeProfileScreen(
             }
 
             // Header Card
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -283,7 +284,7 @@ fun EmployeeProfileScreen(
             }
 
             // Compensation & Official Info
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -302,7 +303,7 @@ fun EmployeeProfileScreen(
             }
 
             // Identification & Banking Vault Details
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -327,7 +328,7 @@ fun EmployeeProfileScreen(
             }
 
             // Document Vault
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth(),
             ) {

@@ -1,5 +1,6 @@
 package com.example.ui.auth
 
+import com.example.ui.theme.cardBorder
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -133,7 +134,7 @@ fun LoginScreen(
                     }
                 }
 
-                Card(
+                Card(border = cardBorder(),
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),

@@ -1,5 +1,6 @@
 package com.example.ui.transactions
 
+import com.example.ui.theme.cardBorder
 import android.content.Intent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
@@ -190,7 +191,7 @@ fun TransactionDetailScreen(
             }
 
             // Summary Header Card
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -213,7 +214,7 @@ fun TransactionDetailScreen(
             }
 
             // Fields Card
-            Card(
+            Card(border = cardBorder(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -233,7 +234,7 @@ fun TransactionDetailScreen(
 
             // Receipt Viewer
             if (!tx.receiptSha.isNullOrBlank()) {
-                Card(
+                Card(border = cardBorder(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -287,7 +288,7 @@ fun TransactionDetailScreen(
 
             // Edit History Diffs
             if (tx.editHistory.isNotEmpty()) {
-                Card(
+                Card(border = cardBorder(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.fillMaxWidth(),
                 ) {

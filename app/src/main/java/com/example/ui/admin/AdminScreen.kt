@@ -1,5 +1,6 @@
 package com.example.ui.admin
 
+import com.example.ui.theme.cardBorder
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -205,7 +206,7 @@ fun AdminScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         items(ADMIN_TILES, key = { it.section.name }) { tile ->
-                            Card(
+                            Card(border = cardBorder(),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 modifier = Modifier
                                     .fillMaxWidth()

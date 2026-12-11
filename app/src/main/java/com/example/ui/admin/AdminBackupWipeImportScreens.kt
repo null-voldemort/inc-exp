@@ -1,5 +1,6 @@
 package com.example.ui.admin
 
+import com.example.ui.theme.cardBorder
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -126,7 +127,7 @@ fun AdminBackupWipeSection(
 
         // Export Backup
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+            Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Download Full Backup", style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -160,7 +161,7 @@ fun AdminBackupWipeSection(
 
         // Restore Backup
         item {
-            Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+            Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Restore from Backup", style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -347,7 +348,7 @@ fun AdminImportSection(
 
         if (state.importCommitResult != null) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = financeColors.incomeContainer), modifier = Modifier.fillMaxWidth()) {
+                Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = financeColors.incomeContainer), modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = financeColors.income)
@@ -367,7 +368,7 @@ fun AdminImportSection(
         val plan = state.importPlan
         if (validation == null || plan == null) {
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+                Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Import Excel Workbook (.xlsx)", style = MaterialTheme.typography.titleMedium)
                         Text(
@@ -397,7 +398,7 @@ fun AdminImportSection(
         } else {
             // Summary & Issues
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+                Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(plan.fileName, style = MaterialTheme.typography.titleSmall)
@@ -443,7 +444,7 @@ fun AdminImportSection(
             // Toggleable Entry Rows
             item { Text("Cashbook Entries (${plan.entries.size})", style = MaterialTheme.typography.titleMedium) }
             items(plan.entries, key = { it.id }) { entry ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+                Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                     Row(
                         modifier = Modifier.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -482,7 +483,7 @@ fun AdminImportSection(
 
             // Commit Bar
             item {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
+                Card(border = cardBorder(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = ackReviewed, onCheckedChange = { ackReviewed = it })
