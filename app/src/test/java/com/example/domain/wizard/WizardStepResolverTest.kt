@@ -1,0 +1,263 @@
+package com.example.domain.wizard
+
+import com.example.data.model.DepartmentRecord
+import com.example.data.model.Employee
+import com.example.data.model.EmployeeLoan
+import com.example.data.model.LedgerHead
+import com.example.data.model.RentItem
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class WizardStepResolverTest {
+
+    private val masterData = WizardMasterData(
+        heads = listOf(
+            LedgerHead(id = "h1", kind = "income", name = "Bank", active = true),
+            LedgerHead(id = "h2", kind = "income", name = "Hard Cash", active = true),
+            LedgerHead(id = "h3", kind = "income", name = "Client Deposit", active = true),
+            LedgerHead(id = "h4", kind = "bank", name = "BRAC Bank", active = true),
+            LedgerHead(id = "h5", kind = "branch", name = "Banani", active = true),
+            LedgerHead(id = "h6", kind = "source", name = "MD Cash Pool", active = true),
+            LedgerHead(id = "h7", kind = "payee", name = "Apex Supplies", active = true),
+            LedgerHead(id = "h8", kind = "category", name = "Office Supplies", active = true),
+            LedgerHead(id = "h9", kind = "category", name = "Old Inactive", active = false),
+        ),
+        departments = listOf(
+            DepartmentRecord(id = "d1", name = "Operations", active = true),
+            DepartmentRecord(id = "d2", name = "Archived", active = false),
+        ),
+        employees = listOf(
+            Employee(id = "e1", code = "EMP001", name = "Rahim", loanLimitPaisa = 500_000L, active = true),
+            Employee(id = "e2", code = "EMP002", name = "Karim", loanLimitPaisa = 0L, active = true),
+            Employee(id = "e3", code = "EMP003", name = "Karim", loanLimitPaisa = 0L, active = true),
+            Employee(id = "e4", code = "EMP004", name = "Inactive NoLoan", active = false),
+            Employee(id = "e5", code = "EMP005", name = "Inactive WithLoan", active = false),
+        ),
+        loans = listOf(
+            EmployeeLoan(id = "l1", loanNo = "LN-001", employeeId = "e1", principalPaisa = 300_000L, remainingPaisa = 200_000L, status = "active"),
+            EmployeeLoan(id = "l2", loanNo = "LN-002", employeeId = "e5", principalPaisa = 100_000L, remainingPaisa = 50_000L, status = "active"),
+            EmployeeLoan(id = "l3", loanNo = "LN-003", employeeId = "e2", principalPaisa = 100_000L, remainingPaisa = 0L, status = "settled"),
+        ),
+        rentItems = listOf(
+            RentItem(id = "r1", name = "Dhaka HQ Office", active = true),
+            RentItem(id = "r2", name = "Closed Warehouse", active = false),
+        ),
+        availablePaisa = 1_000_000L, // ৳10,000.00
+    )
+
+    @Test
+    fun `income general bank channel resolves bank branch and method steps`() {
+        val state = EntryWizardUiState(
+            kind = "income",
+            incomeCategory = "general",
+            channel = "Bank",
+            bankName = "brac bank",
+            bankBranch = "BANANI",
+            method = "Bank Transfer",
+            remarks = "March transfer",
+            amount = "2500",
+            txDate = "2026-04-10",
+        )
+        val steps = WizardStepResolver.resolveSteps(state, masterData)
+        assertEquals(
+            listOf(
+                WizardStepId.KIND,
+                WizardStepId.INCOME_CATEGORY,
+                WizardStepId.CHANNEL,
+                WizardStepId.BANK,
+                WizardStepId.BRANCH,
+                WizardStepId.METHOD,
+                WizardStepId.REMARKS,
+                WizardStepId.AMOUNT,
+                WizardStepId.REVIEW,
+            ),
+            steps,
+        )
+        val req = WizardStepResolver.buildEntryRequest(state, masterData)
+        assertEquals("income", req.kind)
+        assertEquals("Bank", req.channel)
+        assertEquals("BRAC Bank", req.bankName)
+        assertEquals("Banani", req.bankBranch)
+        assertEquals("Bank Transfer", req.method)
+        assertEquals(250_000L, req.amountPaisa)
+    }
+
+    @Test
+    fun `income general cash channel includes source skips method and sends Cash`() {
+        val state = EntryWizardUiState(
+            kind = "income",
+            incomeCategory = "general",
+            channel = "Hard Cash",
+            source = "md cash pool",
+            amount = "1200",
+            txDate = "2026-04-10",
+        )
+        val steps = WizardStepResolver.resolveSteps(state, masterData)
+        assertEquals(
+            listOf(
+                WizardStepId.KIND,
+                WizardStepId.INCOME_CATEGORY,
+                WizardStepId.CHANNEL,
+                WizardStepId.SOURCE,
+                WizardStepId.REMARKS,
+                WizardStepId.AMOUNT,
+                WizardStepId.REVIEW,
+            ),
+            steps,
+        )
+        val req = WizardStepResolver.buildEntryRequest(state, masterData)
+        assertEquals("Cash", req.method)
+        assertEquals("MD Cash Pool", req.personName)
+    }
+
+    @Test
+    fun `income general non-bank non-cash channel asks only method`() {
+        val state = EntryWizardUiState(
+            kind = "income",
+            incomeCategory = "general",
+            channel = "Client Deposit",
+            method = "Cheque",
+            amount = "500",
+            txDate = "2026-04-10",
+        )
+        val steps = WizardStepResolver.resolveSteps(state, masterData)
+        assertEquals(
+            listOf(
+                WizardStepId.KIND,
+                WizardStepId.INCOME_CATEGORY,
+                WizardStepId.CHANNEL,
+                WizardStepId.METHOD,
+                WizardStepId.REMARKS,
+                WizardStepId.AMOUNT,
+                WizardStepId.REVIEW,
+            ),
+            steps,
+        )
+    }
+
+    @Test
+    fun `income loan repayment includes loan step only when person has active loans`() {
+        val withLoan = EntryWizardUiState(
+            kind = "income",
+            incomeCategory = "loan_repayment",
+            method = "Cash",
+            person = "Rahim",
+            loanId = "l1",
+            amount = "1000",
+            txDate = "2026-04-10",
+        )
+        assertTrue(WizardStepId.LOAN in WizardStepResolver.resolveSteps(withLoan, masterData))
+        val reqWithLoan = WizardStepResolver.buildEntryRequest(withLoan, masterData)
+        assertEquals("Loan Repayment", reqWithLoan.channel)
+        assertEquals("l1", reqWithLoan.loanId)
+        assertEquals("e1", reqWithLoan.employeeId)
+
+        val withoutLoan = withLoan.copy(person = "Apex Supplies", loanId = "")
+        val stepsWithoutLoan = WizardStepResolver.resolveSteps(withoutLoan, masterData)
+        assertTrue(WizardStepId.LOAN !in stepsWithoutLoan)
+        val reqWithoutLoan = WizardStepResolver.buildEntryRequest(withoutLoan, masterData)
+        assertEquals("Apex Supplies", reqWithoutLoan.personName)
+        assertEquals("", reqWithoutLoan.loanId)
+    }
+
+    @Test
+    fun `expense enforces strict pick lists employee for payroll loan and rent item for rent`() {
+        // Salary rejects payee
+        val salaryPayee = EntryWizardUiState(
+            kind = "expense",
+            department = "Operations",
+            category = "Salary",
+            person = "Apex Supplies",
+        )
+        assertNotNull(WizardStepResolver.validateStep(WizardStepId.PERSON, salaryPayee, masterData))
+
+        // Salary accepts employee
+        val salaryEmp = salaryPayee.copy(person = "Karim (EMP002)", amount = "5000", txDate = "2026-04-10")
+        assertNull(WizardStepResolver.validateStep(WizardStepId.PERSON, salaryEmp, masterData))
+        assertTrue(WizardStepResolver.showsMonthOnReview(salaryEmp))
+        val salaryReq = WizardStepResolver.buildEntryRequest(salaryEmp, masterData)
+        assertEquals("e2", salaryReq.employeeId)
+        assertEquals("2026-04", salaryReq.monthKey)
+
+        // Rent rejects employee and inactive rent item, accepts active rent item
+        val rentBad = salaryPayee.copy(category = "Rent", person = "Closed Warehouse")
+        assertNotNull(WizardStepResolver.validateStep(WizardStepId.PERSON, rentBad, masterData))
+        val rentOk = rentBad.copy(person = "dhaka hq office", amount = "2000", txDate = "2026-04-10")
+        assertNull(WizardStepResolver.validateStep(WizardStepId.PERSON, rentOk, masterData))
+        val rentReq = WizardStepResolver.buildEntryRequest(rentOk, masterData)
+        assertEquals("r1", rentReq.rentItemId)
+        assertEquals("2026-04", rentReq.monthKey)
+    }
+
+    @Test
+    fun `expense amount validates available fund balance and employee loan limit`() {
+        val overBalance = EntryWizardUiState(
+            kind = "expense",
+            department = "Operations",
+            category = "Office Supplies",
+            person = "Apex Supplies",
+            amount = "15000", // > 10000 available
+        )
+        assertNotNull(WizardStepResolver.validateStep(WizardStepId.AMOUNT, overBalance, masterData))
+
+        // Rahim has 5000.00 limit and 2000.00 active -> max new loan is 3000.00
+        val overLoanLimit = EntryWizardUiState(
+            kind = "expense",
+            department = "Operations",
+            category = "Loan",
+            person = "Rahim",
+            amount = "3500",
+        )
+        assertNotNull(WizardStepResolver.validateStep(WizardStepId.AMOUNT, overLoanLimit, masterData))
+
+        val withinLoanLimit = overLoanLimit.copy(amount = "3000")
+        assertNull(WizardStepResolver.validateStep(WizardStepId.AMOUNT, withinLoanLimit, masterData))
+    }
+
+    @Test
+    fun `upstream changes clear all dependent downstream fields`() {
+        val start = EntryWizardUiState(
+            kind = "income",
+            incomeCategory = "general",
+            channel = "Bank",
+            bankName = "BRAC Bank",
+            bankBranch = "Banani",
+            method = "Cheque",
+            person = "Rahim",
+            loanId = "l1",
+        )
+        val channelChanged = WizardStepResolver.selectChannel(start, "Hard Cash")
+        assertEquals("", channelChanged.bankName)
+        assertEquals("", channelChanged.bankBranch)
+        assertEquals("", channelChanged.method)
+
+        val incomeCatChanged = WizardStepResolver.selectIncomeCategory(start, "loan_repayment")
+        assertEquals("", incomeCatChanged.person)
+        assertEquals("", incomeCatChanged.loanId)
+
+        val personChanged = WizardStepResolver.selectPerson(start, "Karim (EMP002)", autoAdvance = true)
+        assertEquals("", personChanged.loanId)
+
+        val switchedToExpense = WizardStepResolver.selectKind(start, "expense")
+        assertEquals("expense", switchedToExpense.kind)
+        assertEquals("", switchedToExpense.channel)
+        assertEquals("", switchedToExpense.bankName)
+        assertEquals("", switchedToExpense.method)
+        assertEquals("", switchedToExpense.person)
+        assertEquals("", switchedToExpense.loanId)
+    }
+
+    @Test
+    fun `duplicate employee names are disambiguated with employee code`() {
+        val opts = WizardStepResolver.employeeOptions(masterData)
+        val labels = opts.map { it.label }
+        assertTrue("Rahim" in labels)
+        assertTrue("Karim (EMP002)" in labels)
+        assertTrue("Karim (EMP003)" in labels)
+        assertTrue("Inactive WithLoan" in labels)
+        assertTrue(labels.none { it.contains("Inactive NoLoan") })
+    }
+}

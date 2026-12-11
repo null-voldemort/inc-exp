@@ -1,0 +1,197 @@
+package com.example
+
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.data.repository.AuthSessionState
+import com.example.domain.update.UpdateState
+import com.example.ui.auth.AuthViewModel
+import com.example.ui.auth.BiometricLockScreen
+import com.example.ui.auth.LoginScreen
+import com.example.ui.auth.MaintenanceScreen
+import com.example.ui.auth.ServerUrlSetupScreen
+import com.example.ui.shell.MainAppShell
+import com.example.ui.shell.UpdatePromptDialog
+import com.example.ui.theme.IncomeExpenseTheme
+
+class MainActivity : FragmentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        val container = (application as IncomeExpenseApp).container
+
+        setContent {
+            val authViewModel: AuthViewModel = viewModel(
+                factory = AuthViewModel.Factory(
+                    authRepository = container.authRepository,
+                    preferences = container.preferences,
+                    onSessionCleared = { container.offlineCacheRepository.clearAll() },
+                ),
+            )
+            val sessionState by authViewModel.sessionState.collectAsStateWithLifecycle()
+            val actionState by authViewModel.actionState.collectAsStateWithLifecycle()
+            val settings by authViewModel.userSettings.collectAsStateWithLifecycle()
+            val isOnline by container.connectivityObserver.isOnline.collectAsStateWithLifecycle()
+            val updateState by container.updateManager.state.collectAsStateWithLifecycle()
+
+            var manualUpdateFeedback by remember { mutableStateOf(false) }
+
+            splashScreen.setKeepOnScreenCondition {
+                sessionState is AuthSessionState.Initializing
+            }
+
+            DisposableEffect(container.sseEventManager) {
+                lifecycle.addObserver(container.sseEventManager)
+                onDispose {
+                    lifecycle.removeObserver(container.sseEventManager)
+                    container.sseEventManager.forceDisconnect()
+                }
+            }
+
+            LaunchedEffect(sessionState, isOnline) {
+                container.sseEventManager.setOnline(isOnline)
+                container.sseEventManager.setAuthenticated(sessionState is AuthSessionState.Authenticated)
+                container.sseEventManager.setMaintenance(sessionState is AuthSessionState.Maintenance)
+            }
+
+            LaunchedEffect(Unit) {
+                container.updateManager.checkNow(silentIfUpToDate = true)
+            }
+
+            LaunchedEffect(updateState) {
+                if (updateState is UpdateState.Idle) {
+                    manualUpdateFeedback = false
+                }
+            }
+
+            LaunchedEffect(settings.flagSecureEnabled) {
+                if (settings.flagSecureEnabled) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+
+            val activeThemeId = when (val s = sessionState) {
+                is AuthSessionState.Authenticated -> s.user.theme ?: settings.localThemeOverride
+                is AuthSessionState.BiometricLocked -> s.user.theme ?: settings.localThemeOverride
+                else -> settings.localThemeOverride
+            }
+
+            IncomeExpenseTheme(themeWireId = activeThemeId) {
+                when (val s = sessionState) {
+                    AuthSessionState.Initializing,
+                    is AuthSessionState.Validating,
+                    -> {
+                        Scaffold { innerPadding ->
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(innerPadding),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                    }
+
+                    AuthSessionState.NeedsServerUrl -> {
+                        ServerUrlSetupScreen(
+                            initialUrl = settings.serverBaseUrl,
+                            actionState = actionState,
+                            onConnect = { authViewModel.saveServerUrl(it) },
+                        )
+                    }
+
+                    is AuthSessionState.NeedsSetup -> {
+                        LoginScreen(
+                            serverUrl = s.serverUrl,
+                            needsFirstAdminSetup = true,
+                            reasonMessage = null,
+                            actionState = actionState,
+                            onLogin = { u, p, scr, tz, lang -> authViewModel.login(u, p, scr, tz, lang) },
+                            onSetupAdmin = { u, d, p, c, scr, tz, lang ->
+                                authViewModel.setupFirstAdmin(u, d, p, c, scr, tz, lang)
+                            },
+                            onChangeServer = { authViewModel.requestChangeServerUrl() },
+                        )
+                    }
+
+                    is AuthSessionState.Unauthenticated -> {
+                        LoginScreen(
+                            serverUrl = s.serverUrl,
+                            needsFirstAdminSetup = false,
+                            reasonMessage = s.reasonMessage,
+                            actionState = actionState,
+                            onLogin = { u, p, scr, tz, lang -> authViewModel.login(u, p, scr, tz, lang) },
+                            onSetupAdmin = { u, d, p, c, scr, tz, lang ->
+                                authViewModel.setupFirstAdmin(u, d, p, c, scr, tz, lang)
+                            },
+                            onChangeServer = { authViewModel.requestChangeServerUrl() },
+                        )
+                    }
+
+                    is AuthSessionState.Maintenance -> {
+                        MaintenanceScreen(
+                            reason = s.reason,
+                            countdownSeconds = actionState.maintenanceCountdownSeconds,
+                            busy = actionState.busy,
+                            onRetryNow = { authViewModel.retryServerCheck() },
+                            onChangeServer = { authViewModel.requestChangeServerUrl() },
+                        )
+                    }
+
+                    is AuthSessionState.BiometricLocked -> {
+                        BiometricLockScreen(
+                            userDisplayName = s.user.displayName,
+                            onUnlocked = { authViewModel.unlockBiometric() },
+                            onSignOut = { authViewModel.logout() },
+                        )
+                    }
+
+                    is AuthSessionState.Authenticated -> {
+                        MainAppShell(
+                            container = container,
+                            user = s.user,
+                            serverUrl = s.serverUrl,
+                            settings = settings,
+                            authActionState = actionState,
+                            authViewModel = authViewModel,
+                            isOnline = isOnline,
+                            onCheckUpdates = {
+                                manualUpdateFeedback = true
+                                container.updateManager.checkNow(silentIfUpToDate = false)
+                            },
+                        )
+                    }
+                }
+
+                UpdatePromptDialog(
+                    state = updateState,
+                    manualCheckVisible = manualUpdateFeedback,
+                    updateManager = container.updateManager,
+                    onDismissManualFeedback = { manualUpdateFeedback = false },
+                )
+            }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Income & Expense",
+  "description": "Native Android client for Income & Expense financial ledger, one-step entry wizard, employee records, payroll slips, loans, rent, and administration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
