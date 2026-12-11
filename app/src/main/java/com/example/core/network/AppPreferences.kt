@@ -18,7 +18,6 @@ import java.util.UUID
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "income_expense_prefs")
 
 data class UserSettings(
-    val serverBaseUrl: String = "",
     val deviceId: String = "",
     val biometricLockEnabled: Boolean = false,
     val flagSecureEnabled: Boolean = false,
@@ -31,7 +30,6 @@ class AppPreferences(private val prefsDataStore: DataStore<Preferences>) {
     constructor(context: Context) : this(context.dataStore)
 
     private object Keys {
-        val SERVER_BASE_URL = stringPreferencesKey("server_base_url")
         val DEVICE_ID = stringPreferencesKey("device_id")
         val BIOMETRIC_LOCK = booleanPreferencesKey("biometric_lock")
         val FLAG_SECURE = booleanPreferencesKey("flag_secure")
@@ -41,7 +39,6 @@ class AppPreferences(private val prefsDataStore: DataStore<Preferences>) {
 
     val settingsFlow: Flow<UserSettings> = prefsDataStore.data.map { prefs ->
         UserSettings(
-            serverBaseUrl = prefs[Keys.SERVER_BASE_URL].orEmpty(),
             deviceId = prefs[Keys.DEVICE_ID].orEmpty(),
             biometricLockEnabled = prefs[Keys.BIOMETRIC_LOCK] ?: false,
             flagSecureEnabled = prefs[Keys.FLAG_SECURE] ?: false,
@@ -58,15 +55,6 @@ class AppPreferences(private val prefsDataStore: DataStore<Preferences>) {
         return generated
     }
 
-    suspend fun getServerBaseUrl(): String =
-        prefsDataStore.data.first()[Keys.SERVER_BASE_URL].orEmpty()
-
-    suspend fun setServerBaseUrl(rawUrl: String): Result<String> {
-        val normalized = normalizeAndValidateServerUrl(rawUrl, allowCleartext = BuildConfig.DEBUG)
-            .getOrElse { return Result.failure(it) }
-        prefsDataStore.edit { it[Keys.SERVER_BASE_URL] = normalized }
-        return Result.success(normalized)
-    }
 
     suspend fun setBiometricLockEnabled(enabled: Boolean) {
         prefsDataStore.edit { it[Keys.BIOMETRIC_LOCK] = enabled }

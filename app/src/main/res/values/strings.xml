@@ -3,12 +3,6 @@
     <string name="app_tagline">Financial Operations &amp; Records</string>
     <string name="notification_channel_updates">App Updates</string>
 
-    <string name="server_setup_subtitle">Connect to your Income &amp; Expense server</string>
-    <string name="server_url_label">Server URL</string>
-    <string name="server_url_hint_release">HTTPS is required in production builds.</string>
-    <string name="server_url_hint_debug">HTTPS (or HTTP in debug builds) — /api/ is added automatically.</string>
-    <string name="connect_server_button">Connect</string>
-    <string name="server_url_security_note">Session cookies are encrypted in Android Keystore.</string>
 
     <string name="sign_in_subtitle">Sign in to your account</string>
     <string name="first_admin_subtitle">Create the initial administrator account</string>
@@ -20,7 +14,6 @@
     <string name="rate_limit_countdown">Too many failed attempts. Try again in %1$s.</string>
     <string name="sign_in_button">Sign In</string>
     <string name="create_admin_button">Create Administrator</string>
-    <string name="change_server_button">Change Server</string>
 
     <string name="maintenance_title">System Under Maintenance</string>
     <string name="maintenance_retry_countdown">Retrying automatically in %1$d seconds…</string>
@@ -51,7 +44,6 @@
     <string name="update_button">Update</string>
     <string name="cancel_button">Cancel</string>
     <string name="close_button">Close</string>
-    <string name="server_url_button">Server: %1$s</string>
     <string name="check_updates_button">Check for App Updates</string>
     <string name="about_app_button">About Income &amp; Expense</string>
 

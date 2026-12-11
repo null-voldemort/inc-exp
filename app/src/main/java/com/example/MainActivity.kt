@@ -31,10 +31,10 @@ import com.example.data.repository.AuthSessionState
 import com.example.domain.update.UpdateState
 import com.example.ui.auth.AuthViewModel
 import com.example.ui.auth.BiometricLockScreen
+import com.example.ui.auth.BuildConfigurationErrorScreen
 import com.example.ui.auth.LoginScreen
 import com.example.ui.auth.MaintenanceScreen
 import com.example.ui.auth.ReconnectingScreen
-import com.example.ui.auth.ServerUrlSetupScreen
 import com.example.ui.shell.MainAppShell
 import com.example.ui.shell.UpdatePromptDialog
 import com.example.ui.theme.IncomeExpenseTheme
@@ -140,17 +140,12 @@ class MainActivity : FragmentActivity() {
                         }
                     }
 
-                    AuthSessionState.NeedsServerUrl -> {
-                        ServerUrlSetupScreen(
-                            initialUrl = settings.serverBaseUrl,
-                            actionState = actionState,
-                            onConnect = { authViewModel.saveServerUrl(it) },
-                        )
+                    AuthSessionState.ConfigurationError -> {
+                        BuildConfigurationErrorScreen()
                     }
 
                     is AuthSessionState.NeedsSetup -> {
                         LoginScreen(
-                            serverUrl = s.serverUrl,
                             needsFirstAdminSetup = true,
                             reasonMessage = null,
                             actionState = actionState,
@@ -158,13 +153,11 @@ class MainActivity : FragmentActivity() {
                             onSetupAdmin = { u, d, p, c, scr, tz, lang ->
                                 authViewModel.setupFirstAdmin(u, d, p, c, scr, tz, lang)
                             },
-                            onChangeServer = { authViewModel.requestChangeServerUrl() },
                         )
                     }
 
                     is AuthSessionState.Unauthenticated -> {
                         LoginScreen(
-                            serverUrl = s.serverUrl,
                             needsFirstAdminSetup = false,
                             reasonMessage = s.reasonMessage,
                             actionState = actionState,
@@ -172,7 +165,6 @@ class MainActivity : FragmentActivity() {
                             onSetupAdmin = { u, d, p, c, scr, tz, lang ->
                                 authViewModel.setupFirstAdmin(u, d, p, c, scr, tz, lang)
                             },
-                            onChangeServer = { authViewModel.requestChangeServerUrl() },
                         )
                     }
 
@@ -182,7 +174,6 @@ class MainActivity : FragmentActivity() {
                             countdownSeconds = actionState.maintenanceCountdownSeconds,
                             busy = actionState.busy,
                             onRetryNow = { authViewModel.retryServerCheck() },
-                            onChangeServer = { authViewModel.requestChangeServerUrl() },
                         )
                     }
 
@@ -192,7 +183,6 @@ class MainActivity : FragmentActivity() {
                             hadSession = s.hadSession,
                             busy = actionState.busy,
                             onRetryNow = { authViewModel.retryServerCheck() },
-                            onChangeServer = { authViewModel.requestChangeServerUrl() },
                         )
                     }
 
@@ -208,7 +198,6 @@ class MainActivity : FragmentActivity() {
                         MainAppShell(
                             container = container,
                             user = s.user,
-                            serverUrl = s.serverUrl,
                             settings = settings,
                             authActionState = actionState,
                             authViewModel = authViewModel,

@@ -4,9 +4,9 @@
 
 ## Architecture Overview
 
-- **UI & Navigation:** Single-activity Jetpack Compose application (`MainActivity`) built on Material Design 3 with all six server-synced themes (`light`, `slate`, `warm`, `ocean`, `forest`, `dark`), adaptive `NavigationBar` (`< 600.dp`) / `NavigationRail` (`>= 600.dp`) top-level navigation via type-safe `@Serializable` Navigation Compose routes, and `WindowInsets.safeDrawing` edge-to-edge support.
+- **UI & Navigation:** Single-activity Jetpack Compose application (`MainActivity`) built on Material Design 3 with all six device-local themes (`light`, `slate`, `warm`, `ocean`, `forest`, `dark`), independent of website/account theme, adaptive `NavigationBar` (`< 600.dp`) / `NavigationRail` (`>= 600.dp`) top-level navigation via type-safe `@Serializable` Navigation Compose routes, and `WindowInsets.safeDrawing` edge-to-edge support.
 - **Data & Networking (`core/network`, `data/remote`, `data/repository`):**
-  - OkHttp + Retrofit + `kotlinx.serialization` client with runtime configurable server URL (`/api/` normalized automatically; HTTPS enforced in release builds and HTTP permitted in debug builds only).
+  - OkHttp + Retrofit + `kotlinx.serialization` client with fixed server URL compiled into the APK from the `SERVER_BASE_URL` Gradle property (`/api/` normalized automatically; HTTPS enforced in release builds and HTTP permitted in debug builds only). The app has no end-user server setup or server-switch UI.
   - Persistent `pace_it_session` CookieJar encrypted with Android Keystore AES-256-GCM (`KeystoreCookieStore`), automatic `Origin`/`Sec-Fetch-Site` header stripping, persistent `X-Device-Id`, 401 session expiration handling, and 503 Maintenance mode handling.
   - Live foreground-only SSE client (`SseEventManager` -> `/api/events`) with `DefaultLifecycleObserver` start/stop scoping and exponential backoff reconnection.
   - Read-only Room offline fallback cache (`OfflineCacheDatabase`) surfaced with an explicit offline indicator banner and last-sync timestamp. Offline mutation queueing is intentionally disabled for financial integrity.
@@ -20,9 +20,13 @@
 
 ## Server Setup & Configuration
 
-1. Launch **Income & Expense** and enter your backend base URL (e.g., `https://finance.example.com`). The app appends `/api/` automatically and probes `/api/status` and `/api/auth/setup-status`.
-2. Release builds require `https://`. Debug builds permit `http://` for local development.
-3. If the server has not yet been initialized, the app guides you through first-administrator creation; otherwise sign in with your username and password.
+The server endpoint is injected at build time. Users do not enter, see, or change the server URL in the app.
+
+For GitHub Actions release builds, add a **repository variable** named `SERVER_BASE_URL` under **Settings → Secrets and variables → Actions → Variables**. Set its value to the HTTPS origin or API base (for example, `https://finance.example.com`). The build normalizes it to `/api/` automatically. The release workflow fails before building if this variable is missing or does not use HTTPS.
+
+For local builds, pass `-PSERVER_BASE_URL="https://finance.example.com"`. Debug builds may use an HTTP URL for local development; release builds require HTTPS.
+
+The URL is present in the APK and can be extracted by someone inspecting the application package. It must not contain credentials or API secrets. Keep private credentials on the backend.
 
 ## Build & Verification
 
@@ -32,6 +36,7 @@ Configure GitHub Releases OTA updates at build time via `-P` flags or `gradle.pr
 
 ```bash
 ./gradlew :app:assembleRelease \
+  -PSERVER_BASE_URL="https://finance.example.com" \
   -PGITHUB_REPO="your-org/your-android-repo" \
   -PAPP_VERSION_CODE=10001 \
   -PAPP_VERSION_NAME="1.0.1"

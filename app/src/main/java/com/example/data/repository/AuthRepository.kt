@@ -1,5 +1,6 @@
 package com.example.data.repository
 
+import com.example.BuildConfig
 import com.example.core.network.ApiErrorParser
 import com.example.core.network.ApiException
 import com.example.core.network.AppPreferences
@@ -20,7 +21,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 sealed interface AuthSessionState {
     data object Initializing : AuthSessionState
-    data object NeedsServerUrl : AuthSessionState
+    data object ConfigurationError : AuthSessionState
     data class Validating(val serverUrl: String) : AuthSessionState
     data class NeedsSetup(val serverUrl: String) : AuthSessionState
     data class Unauthenticated(
@@ -54,6 +55,7 @@ class AuthRepository(
     private val cookieJar: PersistentCookieJar,
     private val deviceIdSetter: (String) -> Unit,
     private val baseUrlSetter: (String) -> Unit,
+    private val builtInServerUrl: String = BuildConfig.SERVER_BASE_URL,
 ) {
     private val _sessionState = MutableStateFlow<AuthSessionState>(AuthSessionState.Initializing)
     val sessionState: StateFlow<AuthSessionState> = _sessionState.asStateFlow()
@@ -70,42 +72,28 @@ class AuthRepository(
     suspend fun bootstrap(): AuthSessionState {
         val devId = preferences.getOrCreateDeviceId()
         deviceIdSetter(devId)
-        val savedUrl = preferences.getServerBaseUrl()
-        if (savedUrl.isBlank()) {
-            _sessionState.value = AuthSessionState.NeedsServerUrl
+        val normalizedUrl = AppPreferences.normalizeAndValidateServerUrl(
+            builtInServerUrl,
+            allowCleartext = BuildConfig.DEBUG,
+        ).getOrElse {
+            // The endpoint is supplied by the build pipeline. Never ask end users
+            // to enter or change it at runtime.
+            _sessionState.value = AuthSessionState.ConfigurationError
             return _sessionState.value
         }
-        currentServerUrl = savedUrl
-        baseUrlSetter(savedUrl)
+        currentServerUrl = normalizedUrl
+        baseUrlSetter(normalizedUrl)
 
-        val parsedUrl = savedUrl.toHttpUrlOrNull()
+        val parsedUrl = normalizedUrl.toHttpUrlOrNull()
         val hasCookie = cookieJar.hasSessionCookie(parsedUrl)
-        _sessionState.value = AuthSessionState.Validating(savedUrl)
+        _sessionState.value = AuthSessionState.Validating(normalizedUrl)
         return checkServerAndSession(hasCookie)
-    }
-
-    suspend fun configureServerUrl(rawUrl: String): Result<AuthSessionState> {
-        val prevUrl = currentServerUrl
-        val res = preferences.setServerBaseUrl(rawUrl)
-        val normalized = res.getOrElse { return Result.failure(it) }
-        if (prevUrl.isNotBlank() && prevUrl != normalized) {
-            cookieJar.clearAll()
-            currentUser = null
-            biometricUnlockedThisProcess = false
-        }
-        currentServerUrl = normalized
-        baseUrlSetter(normalized)
-        val devId = preferences.getOrCreateDeviceId()
-        deviceIdSetter(devId)
-        val hasCookie = cookieJar.hasSessionCookie(normalized.toHttpUrlOrNull())
-        val next = checkServerAndSession(hasCookie)
-        return Result.success(next)
     }
 
     suspend fun checkServerAndSession(expectSession: Boolean = true): AuthSessionState {
         val url = currentServerUrl
         if (url.isBlank()) {
-            _sessionState.value = AuthSessionState.NeedsServerUrl
+            _sessionState.value = AuthSessionState.ConfigurationError
             return _sessionState.value
         }
         // Check maintenance status first (GET /api/status)
@@ -398,17 +386,13 @@ class AuthRepository(
         )
     }
 
-    fun switchServerUrlRequested() {
-        _sessionState.value = AuthSessionState.NeedsServerUrl
-    }
-
     private fun clearSessionState(reasonMessage: String?) {
         cookieJar.clearAll()
         currentUser = null
         biometricUnlockedThisProcess = false
         val url = currentServerUrl
         _sessionState.value = if (url.isBlank()) {
-            AuthSessionState.NeedsServerUrl
+            AuthSessionState.ConfigurationError
         } else {
             AuthSessionState.Unauthenticated(url, reasonMessage)
         }

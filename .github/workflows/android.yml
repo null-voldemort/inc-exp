@@ -10,6 +10,8 @@ jobs:
   build-and-test:
     name: Unit Tests, Lint & Debug Build
     runs-on: ubuntu-latest
+    env:
+      SERVER_BASE_URL: ${{ vars.SERVER_BASE_URL || 'https://ci.invalid' }}
 
     steps:
       - name: Checkout repository

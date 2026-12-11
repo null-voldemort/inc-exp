@@ -15,7 +15,6 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,7 +32,6 @@ fun MaintenanceScreen(
     countdownSeconds: Int,
     busy: Boolean,
     onRetryNow: () -> Unit,
-    onChangeServer: () -> Unit,
 ) {
     Scaffold { innerPadding ->
         Column(
@@ -82,13 +80,6 @@ fun MaintenanceScreen(
                     Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
                     Text(stringResource(R.string.check_again_button))
-                }
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = onChangeServer,
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("maintenance_change_server_button"),
-                ) {
-                    Text(stringResource(R.string.change_server_button))
                 }
             }
         }

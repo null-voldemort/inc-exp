@@ -16,7 +16,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +31,6 @@ fun ReconnectingScreen(
     hadSession: Boolean,
     busy: Boolean,
     onRetryNow: () -> Unit,
-    onChangeServer: () -> Unit,
 ) {
     Scaffold { innerPadding ->
         Column(
@@ -93,14 +91,42 @@ fun ReconnectingScreen(
                     Spacer(Modifier.size(8.dp))
                     Text("Try again")
                 }
-                Spacer(Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = onChangeServer,
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("reconnect_change_server_button"),
-                ) {
-                    Text("Change server")
-                }
             }
+        }
+    }
+}
+
+
+@Composable
+fun BuildConfigurationErrorScreen() {
+    Scaffold { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.CloudSync,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(56.dp),
+            )
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = "App configuration unavailable",
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "This app build is missing its server configuration. Please install the official app provided by your administrator.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

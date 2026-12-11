@@ -83,24 +83,6 @@ class AuthViewModel(
         _actionState.value = _actionState.value.copy(error = null, successMessage = null)
     }
 
-    fun saveServerUrl(rawUrl: String) {
-        viewModelScope.launch {
-            _actionState.value = _actionState.value.copy(busy = true, error = null, successMessage = null)
-            val res = authRepository.configureServerUrl(rawUrl)
-            res.fold(
-                onSuccess = {
-                    _actionState.value = _actionState.value.copy(busy = false, error = null)
-                },
-                onFailure = { err ->
-                    _actionState.value = _actionState.value.copy(
-                        busy = false,
-                        error = err.message ?: "Invalid server URL.",
-                    )
-                },
-            )
-        }
-    }
-
     fun retryServerCheck() {
         viewModelScope.launch {
             _actionState.value = _actionState.value.copy(busy = true, error = null)
@@ -134,14 +116,6 @@ class AuthViewModel(
         viewModelScope.launch {
             authRepository.refreshSessionUser()
         }
-    }
-
-    fun requestChangeServerUrl() {
-        viewModelScope.launch {
-            onSessionCleared()
-        }
-        authRepository.switchServerUrlRequested()
-        clearMessages()
     }
 
     fun login(username: String, password: String, screenSpec: String, tz: String, lang: String) {

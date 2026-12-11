@@ -40,7 +40,7 @@ object ApiErrorParser {
         if (t is IOException) {
             return ApiException(
                 statusCode = -1,
-                message = "Cannot reach the server. Check your connection and server URL.",
+                message = "Cannot reach the server. Check your internet connection and try again.",
             )
         }
         return ApiException(

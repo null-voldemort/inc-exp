@@ -163,7 +163,6 @@ private val TOP_TABS = listOf(
 fun MainAppShell(
     container: AppContainer,
     user: AppUser,
-    serverUrl: String,
     settings: UserSettings,
     authActionState: AuthActionState,
     authViewModel: AuthViewModel,
@@ -293,7 +292,6 @@ fun MainAppShell(
                                 context = context,
                                 user = user,
                                 role = role,
-                                serverUrl = serverUrl,
                                 settings = settings,
                                 authActionState = authActionState,
                                 authViewModel = authViewModel,
@@ -370,7 +368,6 @@ fun MainAppShell(
                             context = context,
                             user = user,
                             role = role,
-                            serverUrl = serverUrl,
                             settings = settings,
                             authActionState = authActionState,
                             authViewModel = authViewModel,
@@ -448,7 +445,6 @@ private fun AppNavHost(
     context: android.content.Context,
     user: AppUser,
     role: UserRole,
-    serverUrl: String,
     settings: UserSettings,
     authActionState: AuthActionState,
     authViewModel: AuthViewModel,
@@ -573,7 +569,6 @@ private fun AppNavHost(
         composable<MoreRoute> {
             ProfileScreen(
                 user = user,
-                serverUrl = serverUrl,
                 settings = settings,
                 actionState = authActionState,
                 onSaveProfile = { d, u, curPw, ph, em, photo ->
@@ -588,7 +583,6 @@ private fun AppNavHost(
                 },
                 onToggleBiometric = { authViewModel.setBiometricLockEnabled(it) },
                 onToggleFlagSecure = { authViewModel.setFlagSecureEnabled(it) },
-                onChangeServer = { authViewModel.requestChangeServerUrl() },
                 onCheckUpdates = onCheckUpdates,
                 onLogout = { authViewModel.logout() },
                 onLogoutAll = { authViewModel.logoutAll() },

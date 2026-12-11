@@ -30,7 +30,7 @@ class HeaderSanitizerInterceptor(
 
 /**
  * Rewrites the placeholder Retrofit base URL (https://placeholder.invalid/api/) to the
- * currently configured server URL stored in AppPreferences.
+ * fixed server URL supplied by the build configuration.
  */
 class DynamicBaseUrlInterceptor(
     private val baseUrlProvider: () -> String,

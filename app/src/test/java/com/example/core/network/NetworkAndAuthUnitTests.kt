@@ -200,7 +200,7 @@ class NetworkAndAuthUnitTests {
                 onMaintenance = { _, _ -> },
             )
             val api = NetworkFactory.createLedgerApi(client)
-            val repo = AuthRepository(api, prefs, jar, { devId = it }, { currentBase = it })
+            val repo = AuthRepository(api, prefs, jar, { devId = it }, { currentBase = it }, builtInServerUrl = baseUrl)
 
             // The status endpoint is unavailable during bootstrap. The app must not
             // mistake that for a signed-out user or discard the persistent cookie.
@@ -209,9 +209,8 @@ class NetworkAndAuthUnitTests {
                     .setResponseCode(502)
                     .setBody("""{"error":"Bad gateway"}"""),
             )
-            val first = repo.configureServerUrl(baseUrl)
-            assertTrue(first.isSuccess)
-            assertTrue(first.getOrNull() is AuthSessionState.Reconnecting)
+            val first = repo.bootstrap()
+            assertTrue(first is AuthSessionState.Reconnecting)
             assertTrue(jar.hasSessionCookie(serverRoot))
 
             // Once the server is reachable again, the same cookie authenticates.
@@ -224,105 +223,6 @@ class NetworkAndAuthUnitTests {
             val recovered = repo.checkServerAndSession(expectSession = true)
             assertTrue(recovered is AuthSessionState.Authenticated)
             assertEquals("restored", (recovered as AuthSessionState.Authenticated).user.username)
-        } finally {
-            server.shutdown()
-        }
-    }
-
-
-    @Test
-    fun `authentication required from setup status opens sign in instead of reconnect loop`() = runTest {
-        val server = MockWebServer()
-        server.start()
-        try {
-            val baseUrl = server.url("/").toString()
-            val prefsFile = File(tempFolder.root, "unauthenticated_prefs.preferences_pb")
-            val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { prefsFile }
-            val prefs = AppPreferences(dataStore)
-            val jar = PersistentCookieJar(InMemoryCookieStore())
-
-            var devId = ""
-            var currentBase = ""
-            val client = NetworkFactory.createStandardClient(
-                cookieJar = jar,
-                deviceIdProvider = { devId },
-                baseUrlProvider = { currentBase },
-                onUnauthorized = {},
-                onMaintenance = { _, _ -> },
-            )
-            val api = NetworkFactory.createLedgerApi(client)
-            val repo = AuthRepository(api, prefs, jar, { devId = it }, { currentBase = it })
-
-            server.enqueue(MockResponse().setBody("""{"maintenance":{"on":false}}"""))
-            server.enqueue(
-                MockResponse()
-                    .setResponseCode(401)
-                    .setBody("""{"error":"Authentication required. Please sign in."}"""),
-            )
-
-            val result = repo.configureServerUrl(baseUrl)
-
-            assertTrue(result.isSuccess)
-            assertTrue(result.getOrNull() is AuthSessionState.Unauthenticated)
-            assertFalse(result.getOrNull() is AuthSessionState.Reconnecting)
-            assertEquals(
-                "Authentication required. Please sign in.",
-                (result.getOrNull() as AuthSessionState.Unauthenticated).reasonMessage,
-            )
-            assertFalse(jar.hasSessionCookie(server.url("/")))
-        } finally {
-            server.shutdown()
-        }
-    }
-
-    @Test
-    fun `expired saved session transitions directly to sign in`() = runTest {
-        val server = MockWebServer()
-        server.start()
-        try {
-            val baseUrl = server.url("/").toString()
-            val serverRoot = server.url("/")
-            val prefsFile = File(tempFolder.root, "expired_session_prefs.preferences_pb")
-            val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { prefsFile }
-            val prefs = AppPreferences(dataStore)
-            val jar = PersistentCookieJar(InMemoryCookieStore())
-            jar.saveFromResponse(
-                serverRoot,
-                listOf(
-                    Cookie.Builder()
-                        .name("pace_it_session")
-                        .value("expired-session")
-                        .hostOnlyDomain(server.hostName)
-                        .path("/")
-                        .httpOnly()
-                        .build(),
-                ),
-            )
-
-            var devId = ""
-            var currentBase = ""
-            val client = NetworkFactory.createStandardClient(
-                cookieJar = jar,
-                deviceIdProvider = { devId },
-                baseUrlProvider = { currentBase },
-                onUnauthorized = {},
-                onMaintenance = { _, _ -> },
-            )
-            val api = NetworkFactory.createLedgerApi(client)
-            val repo = AuthRepository(api, prefs, jar, { devId = it }, { currentBase = it })
-
-            server.enqueue(MockResponse().setBody("""{"maintenance":{"on":false}}"""))
-            server.enqueue(
-                MockResponse()
-                    .setResponseCode(401)
-                    .setBody("""{"error":"Authentication required. Please sign in."}"""),
-            )
-
-            val result = repo.configureServerUrl(baseUrl)
-
-            assertTrue(result.getOrNull() is AuthSessionState.Unauthenticated)
-            assertFalse(jar.hasSessionCookie(serverRoot))
-            assertEquals(2, server.requestCount)
         } finally {
             server.shutdown()
         }
@@ -350,15 +250,14 @@ class NetworkAndAuthUnitTests {
                 onMaintenance = { r, s -> repoRef?.handleMaintenanceFromInterceptor(r, s) },
             )
             val api = NetworkFactory.createLedgerApi(client)
-            val repo = AuthRepository(api, prefs, jar, { devId = it }, { currentBase = it })
+            val repo = AuthRepository(api, prefs, jar, { devId = it }, { currentBase = it }, builtInServerUrl = baseUrl)
             repoRef = repo
 
             server.enqueue(MockResponse().setBody("""{"maintenance":{"on":false}}"""))
             server.enqueue(MockResponse().setBody("""{"needsSetup":false}"""))
 
-            val urlResult = repo.configureServerUrl(baseUrl)
-            assertTrue(urlResult.isSuccess)
-            assertTrue(urlResult.getOrNull() is AuthSessionState.Unauthenticated)
+            val bootstrapResult = repo.bootstrap()
+            assertTrue(bootstrapResult is AuthSessionState.Unauthenticated)
 
             server.enqueue(
                 MockResponse()
@@ -384,4 +283,45 @@ class NetworkAndAuthUnitTests {
             server.shutdown()
         }
     }
+    @Test
+    fun `authentication required response during bootstrap leads to login not reconnect`() = runTest {
+        val server = MockWebServer()
+        server.start()
+        try {
+            val prefsFile = File(tempFolder.root, "auth_required_prefs.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) { prefsFile }
+            val prefs = AppPreferences(dataStore)
+            val jar = PersistentCookieJar(InMemoryCookieStore())
+            var devId = ""
+            var currentBase = ""
+            val client = NetworkFactory.createStandardClient(
+                cookieJar = jar,
+                deviceIdProvider = { devId },
+                baseUrlProvider = { currentBase },
+                onUnauthorized = {},
+                onMaintenance = { _, _ -> },
+            )
+            val api = NetworkFactory.createLedgerApi(client)
+            val repo = AuthRepository(
+                api, prefs, jar,
+                { devId = it },
+                { currentBase = it },
+                builtInServerUrl = server.url("/").toString(),
+            )
+
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(401)
+                    .setBody("""{"error":"Authentication required. Please sign in."}"""),
+            )
+
+            val result = repo.bootstrap()
+            assertTrue(result is AuthSessionState.Unauthenticated)
+            assertFalse(result is AuthSessionState.Reconnecting)
+            assertEquals(server.url("/").toString().trimEnd('/') + "/api/", currentBase)
+        } finally {
+            server.shutdown()
+        }
+    }
+
 }

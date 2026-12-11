@@ -35,6 +35,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Validate Build-time Server URL
+        env:
+          SERVER_BASE_URL: ${{ vars.SERVER_BASE_URL }}
+        run: |
+          if [ -z "${SERVER_BASE_URL//[[:space:]]/}" ]; then
+            echo "::error::Missing GitHub Actions repository variable SERVER_BASE_URL."
+            echo "Add it under Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
+          case "$SERVER_BASE_URL" in
+            https://*) ;;
+            *) echo "::error::SERVER_BASE_URL must start with https://"; exit 1 ;;
+          esac
+
       - name: Validate Signing Secrets
         env:
           S_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -158,12 +172,14 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SERVER_BASE_URL: ${{ vars.SERVER_BASE_URL }}
         run: |
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease \
             -PAPP_VERSION_CODE=${{ steps.version.outputs.version_code }} \
             -PAPP_VERSION_NAME=${{ steps.version.outputs.version_name }} \
             -PGITHUB_REPO=${{ github.repository }} \
+            -PSERVER_BASE_URL="$SERVER_BASE_URL" \
             --no-daemon --stacktrace
 
       - name: Verify Signed APK, AAB, and Compute SHA-256

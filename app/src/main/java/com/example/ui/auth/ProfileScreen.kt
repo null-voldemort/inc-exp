@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Key
@@ -79,7 +78,6 @@ import com.example.ui.theme.AppThemeMode
 @Composable
 fun ProfileScreen(
     user: AppUser,
-    serverUrl: String,
     settings: UserSettings,
     actionState: AuthActionState,
     onSaveProfile: (
@@ -95,7 +93,6 @@ fun ProfileScreen(
     onChangePassword: (currentPassword: String, newPassword: String, confirmPassword: String) -> Unit,
     onToggleBiometric: (Boolean) -> Unit,
     onToggleFlagSecure: (Boolean) -> Unit,
-    onChangeServer: () -> Unit,
     onCheckUpdates: () -> Unit,
     onLogout: () -> Unit,
     onLogoutAll: () -> Unit,
@@ -466,15 +463,6 @@ fun ProfileScreen(
                 }
 
                 OutlinedButton(
-                    onClick = onChangeServer,
-                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("profile_change_server_button"),
-                ) {
-                    Icon(Icons.Rounded.Dns, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.server_url_button, serverUrl.removeSuffix("/api/")))
-                }
-
-                OutlinedButton(
                     onClick = onCheckUpdates,
                     modifier = Modifier.fillMaxWidth().height(48.dp).testTag("check_updates_button"),
                 ) {
@@ -549,11 +537,6 @@ fun ProfileScreen(
                     Text(
                         "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                         style = MaterialTheme.typography.bodySmall,
-                    )
-                    Text(
-                        "Server: ${serverUrl.removeSuffix("/api/")}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             },

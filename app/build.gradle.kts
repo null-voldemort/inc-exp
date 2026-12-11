@@ -12,6 +12,27 @@ plugins {
 val appVersionCode = (project.findProperty("APP_VERSION_CODE") as String?)?.toIntOrNull() ?: 10000
 val appVersionName = (project.findProperty("APP_VERSION_NAME") as String?) ?: "1.0.0"
 val githubRepo = (project.findProperty("GITHUB_REPO") as String?) ?: "owner/repo"
+val serverBaseUrl = ((project.findProperty("SERVER_BASE_URL") as String?)
+  ?: System.getenv("SERVER_BASE_URL")
+  ?: "").trim()
+val escapedServerBaseUrl = serverBaseUrl.replace("\\", "\\\\").replace("\"", "\\\"")
+
+// Never produce a releasable APK/AAB that has no fixed production endpoint.
+val verifyReleaseServerUrl = tasks.register("verifyReleaseServerUrl") {
+  doLast {
+    if (!serverBaseUrl.trim().startsWith("https://", ignoreCase = true)) {
+      throw org.gradle.api.GradleException(
+        "Release builds require -PSERVER_BASE_URL=https://your-server-domain. " +
+          "Configure the GitHub Actions repository variable SERVER_BASE_URL.",
+      )
+    }
+  }
+}
+tasks.configureEach {
+  if (name == "preReleaseBuild" || name == "assembleRelease" || name == "bundleRelease") {
+    dependsOn(verifyReleaseServerUrl)
+  }
+}
 
 android {
   namespace = "com.example"
@@ -26,6 +47,7 @@ android {
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     buildConfigField("String", "GITHUB_REPO", "\"$githubRepo\"")
+    buildConfigField("String", "SERVER_BASE_URL", "\"$escapedServerBaseUrl\"")
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
