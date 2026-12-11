@@ -147,7 +147,13 @@ jobs:
           KEYSTORE_FILE="${RUNNER_TEMP}/upload-keystore.jks"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_FILE"
           chmod 600 "$KEYSTORE_FILE"
-          keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" > /dev/null
+          echo "Decoded keystore size: $(stat -c%s "$KEYSTORE_FILE") bytes"
+          if ! KT_OUT=$(keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>&1); then
+            echo "::error::keytool failed: $KT_OUT"
+            echo "--- aliases present in keystore (needs correct store password) ---"
+            keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>&1 | grep -i -E "alias|error|password|format" || true
+            exit 1
+          fi
           echo "path=$KEYSTORE_FILE" >> "$GITHUB_OUTPUT"
 
       - name: Build Signed Release APK and AAB
