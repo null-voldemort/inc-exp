@@ -53,10 +53,6 @@ jobs:
             echo "::error::Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in Repository Secrets."
             exit 1
           fi
-          if [ "$S_ALIAS" != "upload" ]; then
-            echo "::error::ANDROID_KEY_ALIAS must be 'upload' to match app/build.gradle.kts signingConfigs.release."
-            exit 1
-          fi
 
       - name: Resolve Version Metadata
         id: version
@@ -151,7 +147,7 @@ jobs:
           if ! KT_OUT=$(keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>&1); then
             echo "::error::keytool failed: $KT_OUT"
             echo "--- aliases present in keystore (needs correct store password) ---"
-            keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>&1 | grep -i -E "alias|error|password|format" || true
+            keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>&1 || true
             exit 1
           fi
           echo "path=$KEYSTORE_FILE" >> "$GITHUB_OUTPUT"
@@ -161,6 +157,7 @@ jobs:
           KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
           STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           chmod +x gradlew
           ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease \
