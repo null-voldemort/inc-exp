@@ -40,7 +40,7 @@ class EntryWizardViewModelTest {
                 override fun dispatch(request: RecordedRequest): MockResponse {
                     return when (request.path) {
                         "/api/heads" -> MockResponse().setBody(
-                            """[{"id":"h1","kind":"income","name":"Bank","active":true},{"id":"h2","kind":"bank","name":"BRAC Bank","active":true},{"id":"h3","kind":"branch","name":"Banani","active":true}]""",
+                            """[{"id":"h1","kind":"income","name":"Bank","active":true},{"id":"h2","kind":"bank","name":"BRAC Bank","active":true},{"id":"h3","kind":"branch","name":"Banani","active":true},{"id":"h4","kind":"income_method","name":"Cheque","active":true}]""",
                         )
                         "/api/departments" -> MockResponse().setBody(
                             """[{"id":"d1","name":"Operations","active":true}]""",
