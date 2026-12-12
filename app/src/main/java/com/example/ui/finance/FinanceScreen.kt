@@ -148,8 +148,7 @@ fun FinanceScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(o
-        nClick = onRefresh, modifier = Modifier.testTag("finance_refresh_button")) {
+                IconButton(onClick = onRefresh, modifier = Modifier.testTag("finance_refresh_button")) {
                     Icon(Icons.Rounded.Refresh, contentDescription = "Refresh finance")
                 }
             }
@@ -295,8 +294,7 @@ fun FinanceScreen(
                                             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                                             trailingIcon = {
                                                 if (state.loanSearch.isNotEmpty()) {
-                                                    IconButton(o
-        nClick = { onLoanSearchChange("") }) {
+                                                    IconButton(onClick = { onLoanSearchChange("") }) {
                                                         Icon(Icons.Rounded.Close, contentDescription = "Clear search")
                                                     }
                                                 }
@@ -364,8 +362,7 @@ fun FinanceScreen(
                                             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                                             trailingIcon = {
                                                 if (state.rentSearch.isNotEmpty()) {
-                                                    IconButton(o
-        nClick = { onRentSearchChange("") }) {
+                                                    IconButton(onClick = { onRentSearchChange("") }) {
                                                         Icon(Icons.Rounded.Close, contentDescription = "Clear search")
                                                     }
                                                 }
@@ -488,8 +485,7 @@ fun FinanceScreen(
                 }
             },
             dismissButton = {
-                TextButton(o
-        nClick = { pendingDeleteRentItem = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingDeleteRentItem = null }) { Text("Cancel") }
             },
         )
     }
@@ -564,8 +560,7 @@ private fun MonthStepperCard(
                 .padding(horizontal = 8.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(o
-        nClick = onPrev, modifier = Modifier.testTag("${testTagPrefix}_prev_month")) {
+            IconButton(onClick = onPrev, modifier = Modifier.testTag("${testTagPrefix}_prev_month")) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "Previous month")
             }
             Column(
@@ -589,8 +584,7 @@ private fun MonthStepperCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(o
-        nClick = onNext, modifier = Modifier.testTag("${testTagPrefix}_next_month")) {
+            IconButton(onClick = onNext, modifier = Modifier.testTag("${testTagPrefix}_next_month")) {
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "Next month")
             }
         }
@@ -658,8 +652,7 @@ private fun SalaryPaymentCard(
                     Text(payment.slipNo ?: "Payment Slip")
                 }
                 if (onOpenTx != null) {
-                    TextButton(o
-        nClick = onOpenTx) {
+                    TextButton(onClick = onOpenTx) {
                         @Suppress("DEPRECATION")
                         Icon(Icons.Rounded.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.size(4.dp))
@@ -735,8 +728,7 @@ private fun AdvanceCard(
                 )
             }
             if (onOpenTx != null) {
-                TextButton(o
-        nClick = onOpenTx) {
+                TextButton(onClick = onOpenTx) {
                     Text("View Voucher ${advance.linkedVoucherNo}")
                 }
             }
@@ -818,8 +810,7 @@ private fun LoanCard(
             if (expanded) {
                 HorizontalDivider()
                 if (!loan.linkedTxId.isNullOrBlank()) {
-                    TextButton(o
-        nClick = { onOpenTx(loan.linkedTxId) }) {
+                    TextButton(onClick = { onOpenTx(loan.linkedTxId) }) {
                         Text("Open Issue Voucher ${loan.linkedVoucherNo.orEmpty()}")
                     }
                 }
@@ -899,12 +890,10 @@ private fun RentItemCard(
                 }
                 if (isAdmin) {
                     Row {
-                        IconButton(o
-        nClick = onEdit, modifier = Modifier.testTag("edit_rent_${item.id}")) {
+                        IconButton(onClick = onEdit, modifier = Modifier.testTag("edit_rent_${item.id}")) {
                             Icon(Icons.Rounded.Edit, contentDescription = "Edit rent item")
                         }
-                        IconButton(o
-        nClick = onDelete, modifier = Modifier.testTag("delete_rent_${item.id}")) {
+                        IconButton(onClick = onDelete, modifier = Modifier.testTag("delete_rent_${item.id}")) {
                             Icon(
                                 Icons.Rounded.Delete,
                                 contentDescription = "Delete rent item",
@@ -960,8 +949,7 @@ private fun RentPaymentCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (onOpenTx != null) {
-                    TextButton(o
-        nClick = onOpenTx) {
+                    TextButton(onClick = onOpenTx) {
                         Text("Voucher ${payment.linkedVoucherNo.orEmpty()}")
                     }
                 }
@@ -1042,8 +1030,7 @@ private fun PaymentSlipDialog(
             }
         },
         confirmButton = {
-            TextButton(o
-        nClick = onDismiss) { Text("Close") }
+            TextButton(onClick = onDismiss) { Text("Close") }
         },
     )
 }
@@ -1261,8 +1248,7 @@ private fun RentItemFormDialog(
             }
         },
         dismissButton = {
-            TextButton(o
-        nClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }

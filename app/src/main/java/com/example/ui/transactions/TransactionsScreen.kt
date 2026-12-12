@@ -45,6 +45,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -168,8 +169,7 @@ fun TransactionsScreen(
                         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         trailingIcon = {
                             if (state.filter.search.isNotEmpty()) {
-                                IconButton(o
-        nClick = { onSearchChange("") }) {
+                                IconButton(onClick = { onSearchChange("") }) {
                                     Icon(Icons.Rounded.Close, contentDescription = "Clear search")
                                 }
                             }
@@ -249,8 +249,7 @@ fun TransactionsScreen(
                         modifier = Modifier.testTag("tx_flagged_chip"),
                     )
                     if (state.filter != LedgerFilterParams()) {
-                        TextButton(o
-        nClick = onClearFilters, modifier = Modifier.testTag("tx_clear_filters")) {
+                        TextButton(onClick = onClearFilters, modifier = Modifier.testTag("tx_clear_filters")) {
                             Text("Reset Filters")
                         }
                     }
@@ -345,8 +344,7 @@ fun TransactionsScreen(
                                     if (state.loadingMore) {
                                         CircularProgressIndicator(modifier = Modifier.size(28.dp))
                                     } else {
-                                        OutlinedButton(o
-        nClick = onLoadNextPage) {
+                                        OutlinedButton(onClick = onLoadNextPage) {
                                             Text("Load next records")
                                         }
                                     }

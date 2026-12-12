@@ -103,8 +103,7 @@ fun TransactionDetailScreen(
             TopAppBar(
                 title = { Text(tx?.voucherNo ?: "Transaction") },
                 navigationIcon = {
-                    IconButton(o
-        nClick = onBack, modifier = Modifier.testTag("tx_detail_back")) {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("tx_detail_back")) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                     }
                 },
@@ -491,8 +490,7 @@ fun TransactionDetailScreen(
                     modifier = Modifier.testTag("flag_confirm_button"),
                 ) { Text("Flag") }
             },
-            dismissButton = { TextButton(o
-        nClick = { showFlagDialog = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showFlagDialog = false }) { Text("Cancel") } },
         )
     }
 
@@ -538,8 +536,7 @@ fun TransactionDetailScreen(
                     modifier = Modifier.testTag("void_confirm_button"),
                 ) { Text("Void Entry") }
             },
-            dismissButton = { TextButton(o
-        nClick = { showVoidDialog = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showVoidDialog = false }) { Text("Cancel") } },
         )
     }
 }
@@ -731,7 +728,6 @@ private fun EditTransactionDialog(
                 modifier = Modifier.testTag("edit_save_button"),
             ) { Text("Save Changes") }
         },
-        dismissButton = { TextButton(o
-        nClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

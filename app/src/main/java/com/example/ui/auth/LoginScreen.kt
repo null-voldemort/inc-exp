@@ -263,8 +263,7 @@ fun LoginScreen(
                             label = { Text(stringResource(R.string.password_label)) },
                             leadingIcon = { Icon(Icons.Rounded.Lock, contentDescription = null) },
                             trailingIcon = {
-                                IconButton(o
-        nClick = { passwordVisible = !passwordVisible }) {
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                     Icon(
                                         imageVector = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                                         contentDescription = stringResource(R.string.toggle_password_visibility),

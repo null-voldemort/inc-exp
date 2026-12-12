@@ -827,6 +827,7 @@ private fun AmountStepContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SourceStepContent(
     source: String,
@@ -1087,8 +1088,7 @@ private fun ReviewStepContent(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            TextButton(o
-        nClick = onRemoveReceipt, modifier = Modifier.testTag("wizard_remove_receipt")) {
+                            TextButton(onClick = onRemoveReceipt, modifier = Modifier.testTag("wizard_remove_receipt")) {
                                 Text("Remove")
                             }
                         }

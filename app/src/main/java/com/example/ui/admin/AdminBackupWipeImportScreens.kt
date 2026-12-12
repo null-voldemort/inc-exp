@@ -6,6 +6,7 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -1050,7 +1051,7 @@ fun AdminImportSection(
                     ImportChoiceField(
                         label = "Fund source",
                         value = draft.fundSource,
-                        options = validation.fundSources.map { it to it },
+                        options = state.importValidation?.fundSources.orEmpty().map { it to it },
                         warning = "fundSource" in draft.guessed,
                         onValueChange = { value -> entryDraft = draft.copy(fundSource = value, guessed = draft.guessed - "fundSource") },
                     )

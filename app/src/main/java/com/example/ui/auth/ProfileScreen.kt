@@ -459,11 +459,9 @@ fun ProfileScreen(
                 title = { Text("Father Mode active") },
                 text = { Text("This is a private session. Exit Father Mode to return to the standard sign-in screen.") },
                 confirmButton = {
-                    TextButton(o
-        nClick = { showFatherModeDialog = false; onLogout() }, enabled = !actionState.busy) { Text("Exit Father Mode") }
+                    TextButton(onClick = { showFatherModeDialog = false; onLogout() }, enabled = !actionState.busy) { Text("Exit Father Mode") }
                 },
-                dismissButton = { TextButton(o
-        nClick = { showFatherModeDialog = false }) { Text("Continue") } },
+                dismissButton = { TextButton(onClick = { showFatherModeDialog = false }) { Text("Continue") } },
             )
         } else {
             AlertDialog(
@@ -498,8 +496,7 @@ fun ProfileScreen(
                         enabled = !actionState.busy && fatherUsername.isNotBlank() && fatherPassword.isNotBlank(),
                     ) { Text(if (actionState.busy) "Checking…" else "Enter") }
                 },
-                dismissButton = { TextButton(o
-        nClick = { showFatherModeDialog = false; fatherPassword = "" }) { Text("Cancel") } },
+                dismissButton = { TextButton(onClick = { showFatherModeDialog = false; fatherPassword = "" }) { Text("Cancel") } },
             )
         }
     }
@@ -541,8 +538,7 @@ fun ProfileScreen(
                                 Text(stringResource(R.string.change_photo_button))
                             }
                             if (!pendingPhoto.isNullOrBlank()) {
-                                TextButton(o
-        nClick = { pendingPhoto = "" }) {
+                                TextButton(onClick = { pendingPhoto = "" }) {
                                     Text(stringResource(R.string.remove_button))
                                 }
                             }
@@ -646,8 +642,7 @@ fun ProfileScreen(
                 }
             },
             dismissButton = {
-                TextButton(o
-        nClick = { showEditProfileDialog = false }) {
+                TextButton(onClick = { showEditProfileDialog = false }) {
                     Text(stringResource(R.string.cancel_button))
                 }
             },
@@ -692,8 +687,7 @@ fun ProfileScreen(
                 }
             },
             confirmButton = {
-                TextButton(o
-        nClick = { showAppearanceDialog = false }) {
+                TextButton(onClick = { showAppearanceDialog = false }) {
                     Text(stringResource(R.string.close_button))
                 }
             },
@@ -725,8 +719,7 @@ fun ProfileScreen(
                 }
             },
             confirmButton = {
-                TextButton(o
-        nClick = { showAboutDialog = false }) {
+                TextButton(onClick = { showAboutDialog = false }) {
                     Text(stringResource(R.string.close_button))
                 }
             },
@@ -855,8 +848,7 @@ private fun ChangePasswordDialog(
             }
         },
         dismissButton = {
-            TextButton(o
-        nClick = onDismiss) {
+            TextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.cancel_button))
             }
         },

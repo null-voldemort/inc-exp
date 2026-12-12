@@ -522,7 +522,6 @@ private fun AppNavHost(
                     transactionsViewModel.openTransaction(tx.id, tx)
                     navController.navigate(TransactionDetailRoute(tx.id))
                 },
-                onLoadMoreTransactions = { employeesViewModel.loadMoreEmployeeTransactions() },
                 onViewAllTransactions = { navigateToTopTab(navController, TransactionsRoute) },
             )
         }
@@ -546,7 +545,6 @@ private fun AppNavHost(
                     transactionsViewModel.openTransaction(tx.id, tx)
                     navController.navigate(TransactionDetailRoute(tx.id))
                 },
-                onLoadMoreTransactions = { employeesViewModel.loadMoreEmployeeTransactions() },
                 onNewEntry = {
                     wizardViewModel.resetWizard()
                     navController.navigate(EntryWizardRoute())
