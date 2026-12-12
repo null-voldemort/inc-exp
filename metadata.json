@@ -1,0 +1,8 @@
+{
+  "name": "Pace IT Ledger",
+  "description": "Native Android companion for the Pace IT web ledger: dashboard, transactions, employee records, payroll, loans, rent, statements, audit, and administration.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

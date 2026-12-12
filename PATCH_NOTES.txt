@@ -1,0 +1,44 @@
+Income & Expense - authentication recovery fix
+
+Replace the three source files in their matching paths:
+- app/src/main/java/com/example/data/repository/AuthRepository.kt
+- app/src/main/java/com/example/ui/auth/AuthViewModel.kt
+- app/src/test/java/com/example/core/network/NetworkAndAuthUnitTests.kt
+
+Fix:
+- HTTP 401 (and explicit authentication-required 403 responses) now transition to the Login screen instead of the Reconnecting screen.
+- Expired saved cookies are cleared and no longer trigger an endless retry of auth/setup-status.
+- Genuine network/server failures still use the automatic reconnect flow and retain a session cookie where appropriate.
+- Manual retry from an unauthenticated state no longer assumes a session exists.
+
+Run: ./gradlew :app:testDebugUnitTest
+
+
+Additional native UX parity work (12 December 2026):
+- Added Android Statement Sheet with server-backed monthly summary, category drill-down, all-period record navigation, and admin month lock.
+- Added Father Mode login and exit flow backed by POST /auth/father-login.
+- Added Statement Sheet shortcut and Father Mode action in More.
+- Employee profile photo preview, transaction spreadsheet, deferred screen data loading, and animated login treatment are retained.
+- Remaining known parity gaps are documented in API_COMPATIBILITY.md.
+- Added employee profile tabs for Overview, Vouchers, Salary, Loans & Advances, and Vault; voucher rows open transaction detail.
+
+Parity follow-up (2026-12-12):
+- Statement Sheet now supports the web app's Today, Yesterday, This week (Saturday-Friday), This month, Last month, and This year presets, plus editable custom YYYY-MM-DD ranges.
+- Statement range totals continue to come from the server summary endpoint. Added native Save-to-device Excel statement and itemized CSV exports using the existing streaming export endpoints; monthly sign-off remains restricted to exact calendar months.
+- Employee profile voucher history now uses 50-row server cursor pagination with Load more, rather than stopping after a fixed 100 records. Vault upload, category filtering, open/download, and admin delete remain available.
+- The web app's dedicated PDF statement download has not yet been reproduced in Android; Excel and CSV exports are supported.
+- Full Android Gradle type-check remains unverified in this environment because the Gradle 9.3.1 distribution is not cached and services.gradle.org is unreachable. Kotlin parser check and API route contract check were run; see delivery notes.
+
+
+Statement parity completion follow-up (12 Dec 2026)
+- Added a paginated native PDF statement with summary, category breakdowns, lock metadata, and itemized debit/credit/running-balance rows (5,000-row safety cap).
+- Added administrator month-unlock flow with required reason and masked password; server password verification and audit logging remain authoritative.
+- Statement quick ranges/custom range and XLSX/CSV exports remain server-backed; itemized XLSX/CSV exports are preferred for complete large-period transaction details.
+- API route contract: 77/77 passed. Changed Kotlin sources passed parser/syntax diagnostics. Full Gradle compile remains blocked by unavailable Gradle 9.3.1 download.
+
+
+Final web upload pairing (ledger(5).zip, 12 Dec 2026):
+- Synced Android login identity to the final Pace IT brand banner, logo-full artwork, and “Solution for technology.” slogan.
+- Updated app launcher emblem to the final logo-emblem artwork.
+- Updated visible app name to Pace IT Ledger while preserving applicationId for install/update continuity.
+- Latest web server/API remained unchanged versus ledger(4). Route contract still verified separately at 77/77.

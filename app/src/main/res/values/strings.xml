@@ -1,0 +1,56 @@
+<resources>
+    <string name="app_name">Pace IT Ledger</string>
+    <string name="app_tagline">Solution for technology.</string>
+    <string name="notification_channel_updates">App Updates</string>
+
+
+    <string name="sign_in_subtitle">Sign in to your account</string>
+    <string name="first_admin_subtitle">Create the initial administrator account</string>
+    <string name="full_name_label">Full Name</string>
+    <string name="username_label">Username</string>
+    <string name="password_label">Password</string>
+    <string name="confirm_password_label">Confirm Password</string>
+    <string name="toggle_password_visibility">Toggle password visibility</string>
+    <string name="rate_limit_countdown">Too many failed attempts. Try again in %1$s.</string>
+    <string name="sign_in_button">Sign In</string>
+    <string name="create_admin_button">Create Administrator</string>
+
+    <string name="maintenance_title">System Under Maintenance</string>
+    <string name="maintenance_retry_countdown">Retrying automatically in %1$d seconds…</string>
+    <string name="check_again_button">Check Again</string>
+
+    <string name="app_locked_title">App Locked</string>
+    <string name="biometric_prompt_subtitle">Unlock to continue as %1$s</string>
+    <string name="unlock_button">Unlock</string>
+    <string name="sign_out_button">Sign Out</string>
+    <string name="sign_out_all_button">Sign Out From All Devices</string>
+
+    <string name="profile_photo_desc">Profile photo</string>
+    <string name="change_photo_button">Change Photo</string>
+    <string name="remove_button">Remove</string>
+    <string name="current_password_for_username">Current password (required to change username)</string>
+    <string name="phone_label">Phone</string>
+    <string name="email_label">Email</string>
+    <string name="save_profile_button">Save Profile</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="security_and_device_title">Security &amp; Device</string>
+    <string name="biometric_lock_label">Biometric / Screen Lock</string>
+    <string name="biometric_lock_desc">Require device authentication when reopening the app</string>
+    <string name="screen_privacy_label">Screen Privacy (FLAG_SECURE)</string>
+    <string name="screen_privacy_desc">Block screenshots and hide app preview in recents</string>
+    <string name="change_password_button">Change Password</string>
+    <string name="current_password_label">Current Password</string>
+    <string name="new_password_label">New Password</string>
+    <string name="update_button">Update</string>
+    <string name="cancel_button">Cancel</string>
+    <string name="close_button">Close</string>
+    <string name="check_updates_button">Check for App Updates</string>
+    <string name="about_app_button">About Pace IT Ledger</string>
+
+    <string name="new_entry_title">New Entry</string>
+    <string name="back_button">Back</string>
+    <string name="next_button">Next</string>
+    <string name="review_button">Review</string>
+    <string name="step_counter">Step %1$d of %2$d</string>
+    <string name="offline_entry_blocked_banner">Offline — entries cannot be saved until you reconnect.</string>
+</resources>

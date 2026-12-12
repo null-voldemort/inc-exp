@@ -1,0 +1,5 @@
+Delete this obsolete source file from your existing project:
+
+app/src/main/java/com/example/ui/auth/ServerUrlSetupScreen.kt
+
+The app no longer routes to this screen and no longer includes its UI strings.

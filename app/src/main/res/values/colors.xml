@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_teal">#FF0F4245</color>
+    <color name="brand_emerald">#FF0E9F6E</color>
+    <color name="brand_amber">#FFF59E0B</color>
+    <color name="splash_background">#FFFFFFFF</color>
+</resources>

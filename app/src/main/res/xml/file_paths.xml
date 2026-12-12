@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="vault_files" path="vault/" />
+    <files-path name="receipts" path="receipts/" />
+    <files-path name="exports" path="exports/" />
+    <cache-path name="camera_captures" path="camera_captures/" />
+    <cache-path name="vault_docs" path="vault_docs/" />
+    <cache-path name="cache_receipts" path="receipts/" />
+    <cache-path name="updates" path="updates/" />
+</paths>
