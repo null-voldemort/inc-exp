@@ -1,0 +1,373 @@
+name: Release Signed APK & AAB
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Semantic version (e.g. 1.0.1 — tag v1.0.1 will be created)'
+        required: true
+        type: string
+      release_notes:
+        description: 'Release notes shown in GitHub Release and in-app updater'
+        required: false
+        default: 'Bug fixes and performance improvements.'
+        type: string
+      mandatory_update:
+        description: 'Require users to update before continuing'
+        required: false
+        default: false
+        type: boolean
+      min_supported_version_code:
+        description: 'Minimum supported versionCode (defaults to 10000)'
+        required: false
+        default: '10000'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, Sign, Verify & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate Build-time Server URL
+        env:
+          SERVER_BASE_URL: ${{ vars.SERVER_BASE_URL }}
+        run: |
+          if [ -z "${SERVER_BASE_URL//[[:space:]]/}" ]; then
+            echo "::error::Missing GitHub Actions repository variable SERVER_BASE_URL."
+            echo "Add it under Settings > Secrets and variables > Actions > Variables."
+            exit 1
+          fi
+          case "$SERVER_BASE_URL" in
+            https://*) ;;
+            *) echo "::error::SERVER_BASE_URL must start with https://"; exit 1 ;;
+          esac
+
+      - name: Validate Signing Secrets
+        env:
+          S_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          S_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          S_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          S_KPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          missing=0
+          for var in S_B64 S_PASS S_ALIAS S_KPASS; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required secret for $var"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in Repository Secrets."
+            exit 1
+          fi
+
+      - name: Resolve Version Metadata
+        id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            RAW_VER="${REQUESTED_VERSION}"
+            RAW_VER="${RAW_VER#v}"
+            TAG="v${RAW_VER}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            RAW_VER="${TAG#v}"
+          fi
+          if ! [[ "$RAW_VER" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "::error::Version '$RAW_VER' must be semantic MAJOR.MINOR.PATCH without leading zeroes (e.g. 1.0.1)"
+            exit 1
+          fi
+          MAJOR="${BASH_REMATCH[1]}"
+          MINOR="${BASH_REMATCH[2]}"
+          PATCH="${BASH_REMATCH[3]}"
+          if [ "$MINOR" -ge 100 ] || [ "$PATCH" -ge 100 ]; then
+            echo "::error::MINOR and PATCH must each be < 100 for deterministic versionCode math."
+            exit 1
+          fi
+          VERSION_CODE=$(python3 - "$MAJOR" "$MINOR" "$PATCH" <<'PY'
+          import sys
+          major, minor, patch = map(int, sys.argv[1:])
+          code = major * 10000 + minor * 100 + patch
+          if not 1 <= code <= 2_100_000_000:
+              raise SystemExit("::error::Calculated Android versionCode must be between 1 and 2100000000.")
+          print(code)
+          PY
+          )
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version_name=$RAW_VER" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: tag=$TAG versionName=$RAW_VER versionCode=$VERSION_CODE"
+
+      - name: Validate Minimum Supported Version
+        id: compatibility
+        env:
+          REQUESTED_MIN_CODE: ${{ inputs.min_supported_version_code || '10000' }}
+          RELEASE_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          python3 - <<'PY'
+          import os, re
+          value = os.environ.get("REQUESTED_MIN_CODE", "10000")
+          if not re.fullmatch(r"[1-9][0-9]*", value):
+              raise SystemExit("::error::min_supported_version_code must be a positive integer without leading zeroes.")
+          minimum = int(value)
+          release = int(os.environ["RELEASE_VERSION_CODE"])
+          if minimum > release:
+              raise SystemExit("::error::Minimum supported versionCode cannot exceed this release versionCode.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"min_code={minimum}\n")
+          PY
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify Gradle Wrapper JAR checksum
+        if: hashFiles('gradle/wrapper/gradle-wrapper.jar') != ''
+        run: |
+          echo "b3a875ddc1f044746e1b1a55f645584505f4a10438c1afea9f15e92a7c42ec13  gradle/wrapper/gradle-wrapper.jar" | sha256sum --check
+
+      - name: Ensure Version Code Moves Forward
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.tag }}
+          RELEASE_VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          RELEASE_EVENT: ${{ github.event_name }}
+        run: |
+          git fetch --force --tags
+          python3 - <<'PY'
+          import os, re, subprocess
+          current_tag = os.environ["RELEASE_TAG"]
+          current_code = int(os.environ["RELEASE_VERSION_CODE"])
+          event = os.environ["RELEASE_EVENT"]
+          if event == "workflow_dispatch":
+              exists = subprocess.run(
+                  ["git", "rev-parse", "--verify", f"refs/tags/{current_tag}"],
+                  stdout=subprocess.DEVNULL,
+                  stderr=subprocess.DEVNULL,
+              ).returncode == 0
+              if exists:
+                  raise SystemExit(f"::error::Tag {current_tag} already exists. Choose a new version for a release.")
+          tags = subprocess.check_output(["git", "tag", "--list", "v*"], text=True).splitlines()
+          previous = []
+          for tag in tags:
+              if tag == current_tag:
+                  continue
+              match = re.fullmatch(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", tag)
+              if not match:
+                  continue
+              major, minor, patch = map(int, match.groups())
+              if minor >= 100 or patch >= 100:
+                  continue
+              code = major * 10000 + minor * 100 + patch
+              previous.append((code, tag))
+          if previous:
+              previous_code, previous_tag = max(previous)
+              if current_code <= previous_code:
+                  raise SystemExit(
+                      f"::error::versionCode {current_code} is not higher than {previous_tag} ({previous_code}). Choose a newer version."
+                  )
+          print(f"versionCode {current_code} is newer than all other semantic version tags.")
+          PY
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platform-tools
+            platforms;android-36.1
+            platforms;android-36
+            build-tools;36.0.0
+
+      - name: Accept SDK licenses and point Gradle at the SDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          echo "sdk.dir=${ANDROID_HOME}" > local.properties
+          echo "ANDROID_HOME=${ANDROID_HOME}"
+          sdkmanager --list_installed
+
+      - name: Bootstrap Gradle Wrapper if missing
+        id: bootstrap-wrapper
+        run: |
+          if [ ! -f gradle/wrapper/gradle-wrapper.jar ]; then
+            echo "needs_wrapper=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needs_wrapper=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Gradle for Wrapper Bootstrap
+        if: steps.bootstrap-wrapper.outputs.needs_wrapper == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Generate and verify Gradle Wrapper
+        if: steps.bootstrap-wrapper.outputs.needs_wrapper == 'true'
+        run: |
+          gradle wrapper --gradle-version 9.3.1 --gradle-distribution-sha256-sum b266d5ff6b90eada6dc3b20cb090e3731302e553a27c5d3e4df1f0d76beaff06
+          chmod +x gradlew
+          ./gradlew --version
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Create ephemeral debug keystore for JVM test variant
+        run: |
+          rm -f debug.keystore
+          keytool -genkeypair -noprompt -v -keystore debug.keystore \
+            -storepass android -keypass android \
+            -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Decode Keystore to Runner Temp
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KEYSTORE_FILE="${RUNNER_TEMP}/upload-keystore.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n ' | base64 --decode > "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          echo "Decoded keystore size: $(stat -c%s "$KEYSTORE_FILE") bytes"
+          if ! KT_OUT=$(keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" 2>&1); then
+            echo "::error::keytool failed: $KT_OUT"
+            echo "--- aliases present in keystore (needs correct store password) ---"
+            keytool -list -keystore "$KEYSTORE_FILE" -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>&1 || true
+            exit 1
+          fi
+          echo "path=$KEYSTORE_FILE" >> "$GITHUB_OUTPUT"
+
+      - name: Build Signed Release APK and AAB
+        env:
+          KEYSTORE_PATH: ${{ steps.keystore.outputs.path }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SERVER_BASE_URL: ${{ vars.SERVER_BASE_URL }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:lintRelease :app:assembleRelease :app:bundleRelease \
+            -PAPP_VERSION_CODE=${{ steps.version.outputs.version_code }} \
+            -PAPP_VERSION_NAME=${{ steps.version.outputs.version_name }} \
+            -PGITHUB_REPO=${{ github.repository }} \
+            -PSERVER_BASE_URL="$SERVER_BASE_URL" \
+            --no-daemon --no-configuration-cache --stacktrace
+
+      - name: Verify Signed APK, AAB, and Compute SHA-256
+        id: verify
+        run: |
+          APK_SRC="app/build/outputs/apk/release/app-release.apk"
+          AAB_SRC="app/build/outputs/bundle/release/app-release.aab"
+          if [ ! -s "$APK_SRC" ]; then
+            echo "::error::Release APK missing or empty at $APK_SRC"
+            exit 1
+          fi
+          if [ ! -s "$AAB_SRC" ]; then
+            echo "::error::Release AAB missing or empty at $AAB_SRC"
+            exit 1
+          fi
+          BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools"/* | sort -V | tail -n 1)
+          APK_VERIFY=$("${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs "$APK_SRC")
+          printf '%s\n' "$APK_VERIFY"
+          APK_CERT=$(printf '%s\n' "$APK_VERIFY" | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-fA-F]+).*/\1/p' | head -n 1 | tr 'A-F' 'a-f')
+
+          AAB_VERIFY=$(jarsigner -verify -verbose -certs "$AAB_SRC" 2>&1)
+          printf '%s\n' "$AAB_VERIFY"
+          if ! grep -qi 'jar verified' <<<"$AAB_VERIFY"; then
+            echo "::error::AAB signature verification did not report a verified JAR signature."
+            exit 1
+          fi
+          AAB_CERT=$(keytool -printcert -jarfile "$AAB_SRC" | awk -F': ' '/SHA256:/{print $2; exit}' | tr -d ':' | tr 'A-F' 'a-f')
+          if [ -z "$APK_CERT" ] || [ -z "$AAB_CERT" ] || [ "$APK_CERT" != "$AAB_CERT" ]; then
+            echo "::error::The APK and AAB do not have the same signing certificate."
+            exit 1
+          fi
+          echo "Verified matching APK/AAB signing certificate: $APK_CERT"
+          BADGING=$("${BUILD_TOOLS_DIR}/aapt2" dump badging "$APK_SRC")
+          echo "$BADGING" | head -n 5
+          echo "$BADGING" | grep -q "package: name='com.aistudio.incomeexpense.qkzmvn'"
+          echo "$BADGING" | grep -q "versionCode='${{ steps.version.outputs.version_code }}'"
+
+          mkdir -p "${RUNNER_TEMP}/release-assets"
+          APK_NAME="pace-it-ledger-${{ steps.version.outputs.version_name }}.apk"
+          AAB_NAME="pace-it-ledger-${{ steps.version.outputs.version_name }}.aab"
+          cp "$APK_SRC" "${RUNNER_TEMP}/release-assets/${APK_NAME}"
+          cp "$AAB_SRC" "${RUNNER_TEMP}/release-assets/${AAB_NAME}"
+          APK_SHA256=$(sha256sum "${RUNNER_TEMP}/release-assets/${APK_NAME}" | awk '{print $1}')
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+          echo "aab_name=$AAB_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "Verified APK SHA-256: $APK_SHA256"
+
+      - name: Generate update.json
+        env:
+          REL_NOTES: ${{ inputs.release_notes || 'Release update for Pace IT Ledger.' }}
+          MANDATORY: ${{ inputs.mandatory_update || 'false' }}
+          MIN_CODE: ${{ steps.compatibility.outputs.min_code }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          APK_SHA256: ${{ steps.verify.outputs.apk_sha256 }}
+          APK_URL: https://github.com/${{ github.repository }}/releases/download/${{ steps.version.outputs.tag }}/${{ steps.verify.outputs.apk_name }}
+          OUT_PATH: ${{ runner.temp }}/release-assets/update.json
+        run: |
+          python3 - <<'PYEOF'
+          import json, os
+          data = {
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "versionName": os.environ["VERSION_NAME"],
+              "releaseNotes": os.environ.get("REL_NOTES", "Release update."),
+              "apkUrl": os.environ["APK_URL"],
+              "sha256": os.environ["APK_SHA256"],
+              "minimumSupportedVersionCode": int(os.environ.get("MIN_CODE", "10000") or "10000"),
+              "mandatoryUpdate": os.environ.get("MANDATORY", "false").lower() == "true",
+          }
+          with open(os.environ["OUT_PATH"], "w", encoding="utf-8") as f:
+              json.dump(data, f, indent=2)
+          PYEOF
+          cat "${{ runner.temp }}/release-assets/update.json"
+
+      - name: Cleanup Keystore from Runner Temp
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}/upload-keystore.jks"
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: pace-it-ledger-release-${{ steps.version.outputs.version_name }}
+          path: |
+            ${{ runner.temp }}/release-assets/*.apk
+            ${{ runner.temp }}/release-assets/*.aab
+            ${{ runner.temp }}/release-assets/update.json
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Pace IT Ledger ${{ steps.version.outputs.tag }}
+          body: |
+            ${{ inputs.release_notes || 'Stable release of Pace IT Ledger for Android.' }}
+
+            **APK SHA-256:** `${{ steps.verify.outputs.apk_sha256 }}`
+            **versionCode:** `${{ steps.version.outputs.version_code }}`
+          draft: false
+          prerelease: false
+          files: |
+            ${{ runner.temp }}/release-assets/${{ steps.verify.outputs.apk_name }}
+            ${{ runner.temp }}/release-assets/${{ steps.verify.outputs.aab_name }}
+            ${{ runner.temp }}/release-assets/update.json
