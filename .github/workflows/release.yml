@@ -284,11 +284,11 @@ jobs:
           BUILD_TOOLS_DIR=$(ls -d "${ANDROID_HOME}/build-tools"/* | sort -V | tail -n 1)
           APK_VERIFY=$("${BUILD_TOOLS_DIR}/apksigner" verify --verbose --print-certs "$APK_SRC")
           printf '%s\n' "$APK_VERIFY"
-          APK_CERT=$(printf '%s\n' "$APK_VERIFY" | sed -nE 's/.*Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]+).*/\1/p' | head -n 1 | tr 'A-F' 'a-f')
+          APK_CERT=$(printf '%s\n' "$APK_VERIFY" | sed -nE 's/.*certificate SHA-256 digest: ([0-9a-fA-F]+).*/\1/p' | head -n 1 | tr 'A-F' 'a-f')
 
           AAB_VERIFY=$(jarsigner -verify -verbose -certs "$AAB_SRC" 2>&1)
           printf '%s\n' "$AAB_VERIFY"
-          if ! printf '%s\n' "$AAB_VERIFY" | grep -qi 'jar verified'; then
+          if ! grep -qi 'jar verified' <<<"$AAB_VERIFY"; then
             echo "::error::AAB signature verification did not report a verified JAR signature."
             exit 1
           fi
