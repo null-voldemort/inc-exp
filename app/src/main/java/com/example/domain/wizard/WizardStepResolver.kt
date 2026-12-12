@@ -449,7 +449,7 @@ object WizardStepResolver {
                 loanId = loan?.id.orEmpty(),
                 employeeId = emp?.id,
                 personName = when {
-                    cash -> state.source.trim()
+                    cash -> listed(sourceOptions(data), state.source) ?: state.source.trim()
                     emp != null -> ""
                     else -> listed(payee, state.person).orEmpty()
                 },

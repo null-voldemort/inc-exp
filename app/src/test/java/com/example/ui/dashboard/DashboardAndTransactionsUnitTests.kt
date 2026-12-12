@@ -82,6 +82,7 @@ class DashboardAndTransactionsUnitTests {
     fun `dashboard loads summary fund sources and period lock indicator`() = runBlocking {
         val api = createTestApi()
         val vm = DashboardViewModel(DashboardRepository(api))
+        vm.refresh()
         withTimeout(5_000) {
             vm.state.first { !it.loading && it.summary != null }
         }
@@ -95,6 +96,7 @@ class DashboardAndTransactionsUnitTests {
     fun `transactions cursor pagination appends page 2 and validates edit void rules`() = runBlocking {
         val api = createTestApi()
         val vm = TransactionsViewModel(TransactionsRepository(api))
+        vm.loadFirstPage()
         withTimeout(5_000) {
             vm.state.first { !it.loading && it.items.isNotEmpty() }
         }

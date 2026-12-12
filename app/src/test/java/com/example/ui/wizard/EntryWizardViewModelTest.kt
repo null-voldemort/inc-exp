@@ -83,6 +83,7 @@ class EntryWizardViewModelTest {
     fun `offline submit blocks write and keeps answers intact`() = runBlocking {
         val api = createTestApi()
         val vm = EntryWizardViewModel(api, todayProvider = { "2026-04-10" })
+        vm.refreshMasterData()
         withTimeout(5_000) {
             vm.masterData.first { it.heads.isNotEmpty() }
         }
@@ -108,6 +109,7 @@ class EntryWizardViewModelTest {
     fun `server 400 error preserves wizard state and successful submit resets wizard`() = runBlocking {
         val api = createTestApi()
         val vm = EntryWizardViewModel(api, todayProvider = { "2026-04-10" })
+        vm.refreshMasterData()
         withTimeout(5_000) {
             vm.masterData.first { it.heads.isNotEmpty() }
         }
