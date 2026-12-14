@@ -28,6 +28,8 @@ For GitHub Actions release builds, add a **repository variable** named `SERVER_B
 
 For local builds, pass `-PSERVER_BASE_URL="https://finance.example.com"`. Debug builds may use an HTTP URL for local development; release builds require HTTPS.
 
+The root `.env.example` is included as the safe defaults template for the Google Secrets Gradle Plugin. The current Android build does not require any values from it, and GitHub Actions does not load it. Do not put signing credentials or production secrets in this file. GitHub build configuration belongs in repository Variables and Secrets; see [GITHUB_RELEASE.md](GITHUB_RELEASE.md).
+
 The URL is present in the APK and can be extracted by someone inspecting the application package. It must not contain credentials or API secrets. Keep private credentials on the backend.
 
 ## Build & Verification
