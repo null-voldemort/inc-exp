@@ -71,6 +71,7 @@ class WizardStepResolverTest {
             bankName = "brac bank",
             bankBranch = "BANANI",
             method = "Bank Transfer",
+            source = "Corporate client",
             fundSource = "main cash",
             remarks = "March transfer",
             amount = "2500",
@@ -85,6 +86,7 @@ class WizardStepResolverTest {
                 WizardStepId.BANK,
                 WizardStepId.BRANCH,
                 WizardStepId.METHOD,
+                WizardStepId.SOURCE,
                 WizardStepId.FUND_SOURCE,
                 WizardStepId.REMARKS,
                 WizardStepId.AMOUNT,
@@ -98,6 +100,7 @@ class WizardStepResolverTest {
         assertEquals("BRAC Bank", req.bankName)
         assertEquals("Banani", req.bankBranch)
         assertEquals("Bank Transfer", req.method)
+        assertEquals("Corporate client", req.personName)
         assertEquals(250_000L, req.amountPaisa)
         assertEquals("fs1", req.fundSourceId)
     }
@@ -128,7 +131,8 @@ class WizardStepResolverTest {
         )
         val req = WizardStepResolver.buildEntryRequest(state, masterData)
         assertEquals("Cash", req.method)
-        assertEquals("MD Cash Pool", req.personName)
+        // The web ComboInput allows both saved suggestions and free text; keep the typed value as entered.
+        assertEquals("md cash pool", req.personName)
     }
 
     @Test

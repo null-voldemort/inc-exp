@@ -94,6 +94,8 @@ class EntryWizardViewModelTest {
         vm.selectBank("BRAC Bank")
         vm.selectBranch("Banani")
         vm.selectMethod("Cheque")
+        vm.updateSource("Client")
+        vm.goNext()
         vm.selectFundSource("Main Cash")
         vm.updateRemarks("Client advance")
         vm.goNext()
@@ -121,6 +123,9 @@ class EntryWizardViewModelTest {
         vm.selectBank("BRAC Bank")
         vm.selectBranch("Banani")
         vm.selectMethod("Cheque")
+        // General income requires a Received From value before selecting its fund source.
+        vm.updateSource("Client")
+        vm.goNext()
         vm.selectFundSource("Main Cash")
         vm.updateRemarks("Test entry")
         vm.goNext()
